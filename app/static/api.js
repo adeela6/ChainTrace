@@ -94,16 +94,18 @@ export async function getCurrentUser() {
   return data.user;
 }
 
-// Shows an error message in `element`. Uses textContent, so the message is
-// always shown as plain text and can never run as HTML.
-export function showError(element, error) {
+// Shows an error message in `element`, with an optional hint on what to do
+// next. Uses textContent, so the message is always shown as plain text and can
+// never run as HTML.
+export function showError(element, error, hint = "") {
   const message =
     error instanceof ApiError
       ? error.message
       : "Something went wrong. Please try again.";
+  const text = hint ? `${message} ${hint}` : message;
   element.textContent = error?.requestId
-    ? `${message} (reference: ${error.requestId})`
-    : message;
+    ? `${text} (reference: ${error.requestId})`
+    : text;
   element.hidden = false;
 }
 

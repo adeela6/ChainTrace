@@ -109,17 +109,18 @@ export function badge(text, kind = "neutral") {
   return element;
 }
 
-// A SHA-256 hash, shortened for display, with the full value in a tooltip and
-// a copy button so it can be checked against another tool.
-export function hashElement(hash) {
+// A SHA-256 hash with a copy button, so it can be checked against another tool.
+// By default it is shortened, with the full value in a tooltip; pass
+// { full: true } to show all 64 characters.
+export function hashElement(hash, { full = false } = {}) {
   const wrapper = document.createElement("span");
-  wrapper.className = "hash";
+  wrapper.className = full ? "hash hash-wrap" : "hash";
   if (!hash) {
     return wrapper;
   }
 
   const text = document.createElement("code");
-  text.textContent = `${hash.slice(0, 10)}…${hash.slice(-6)}`;
+  text.textContent = full ? hash : `${hash.slice(0, 10)}…${hash.slice(-6)}`;
   text.title = hash;
 
   const copy = document.createElement("button");

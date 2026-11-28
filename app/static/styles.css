@@ -688,3 +688,154 @@ dialog h2 {
   text-align: center;
   color: var(--muted);
 }
+
+/* ---------- Evidence page ---------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Details and the integrity check side by side on wide screens. */
+.two-column {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 0 1.5rem;
+  align-items: start;
+}
+
+.hash-wrap {
+  flex-wrap: wrap;
+}
+
+.hash-wrap code {
+  overflow-wrap: anywhere;
+}
+
+/* A pending transfer: amber, with words, so it never relies on colour. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+}
+
+.banner strong {
+  color: var(--warn);
+}
+
+.banner p {
+  margin: 0.25rem 0 0;
+}
+
+/* Custody timeline: one marker per ledger block, joined by a line. */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-item {
+  position: relative;
+  padding: 0 0 1.5rem 2rem;
+  border-left: 2px solid var(--border-strong);
+  margin-left: 0.5rem;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+  border-left-color: transparent;
+}
+
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: -0.6rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--bg);
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+}
+
+.timeline-item.event-transfer::before {
+  border-color: var(--warn);
+}
+
+.timeline-item.event-accept::before {
+  border-color: var(--pass);
+}
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.timeline-item p {
+  margin: 0.35rem 0 0;
+}
+
+.timeline-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* ---------- Extra form controls ---------- */
+
+select {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-weight: 400;
+}
+
+.checkbox input {
+  width: auto;
+  margin-top: 0.3rem;
+  accent-color: var(--accent);
+}
+
+.dialog-intro {
+  margin: -0.5rem 0 1rem;
+  color: var(--muted);
+}
+
+.hash-full {
+  padding: 0.6rem 0.75rem;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
