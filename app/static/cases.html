@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cases · ChainTrace</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="cases.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="cases.html">ChainTrace</a>
+      <nav aria-label="Main">
+        <a href="cases.html" aria-current="page">Cases</a>
+      </nav>
+      <span id="current-user" class="current-user"></span>
+      <button id="logout-button" type="button" class="secondary">
+        Sign out
+      </button>
+    </header>
+
+    <main>
+      <h1>Cases</h1>
+      <p id="page-error" class="error" role="alert" hidden></p>
+
+      <!-- Shown to analysts only. The server still checks the role. -->
+      <section id="new-case" hidden>
+        <form id="new-case-form">
+          <h2>New case</h2>
+          <p id="new-case-error" class="error" role="alert" hidden></p>
+          <p id="new-case-success" class="success" role="status" hidden></p>
+
+          <label for="case-title">Title</label>
+          <input id="case-title" name="title" maxlength="120" required />
+
+          <label for="case-description">
+            Description
+            <span class="hint">(optional, up to 1000 characters)</span>
+          </label>
+          <textarea
+            id="case-description"
+            name="description"
+            maxlength="1000"
+            rows="3"
+          ></textarea>
+
+          <button type="submit">Create case</button>
+        </form>
+      </section>
+
+      <section>
+        <h2 id="list-heading">Your cases</h2>
+
+        <label for="case-filter">Filter by case number or title</label>
+        <input id="case-filter" type="search" />
+
+        <p id="cases-status" role="status">Loading cases…</p>
+        <div class="table-wrap">
+          <table id="cases-table" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Case number</th>
+                <th scope="col">Title</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody id="cases-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

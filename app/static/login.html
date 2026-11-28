@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · ChainTrace</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="login.js"></script>
+  </head>
+  <body>
+    <main class="narrow">
+      <h1>ChainTrace</h1>
+      <p class="subtitle">Evidence custody ledger</p>
+
+      <form id="login-form">
+        <h2>Sign in</h2>
+        <p id="login-error" class="error" role="alert" hidden></p>
+
+        <label for="username">Username</label>
+        <input
+          id="username"
+          name="username"
+          autocomplete="username"
+          maxlength="32"
+          required
+        />
+
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        />
+
+        <button type="submit">Sign in</button>
+      </form>
+    </main>
+  </body>
+</html>

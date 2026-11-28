@@ -1,0 +1,185 @@
+/* Shared styles for every ChainTrace page.
+   Colours are checked for at least 4.5:1 contrast against their background. */
+
+:root {
+  --text: #1f2328;
+  --muted: #57606a;
+  --background: #f6f8fa;
+  --surface: #ffffff;
+  --border: #d0d7de;
+  --primary: #0b5cad;
+  --primary-text: #ffffff;
+  --error: #b42318;
+  --error-background: #fef3f2;
+  --success: #1a7f37;
+  --success-background: #eefbf1;
+  --focus: #0b5cad;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+main.narrow {
+  max-width: 24rem;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin-top: -0.5rem;
+  color: var(--muted);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+form h2 {
+  margin-top: 0;
+}
+
+label {
+  font-weight: 600;
+}
+
+input,
+textarea {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+}
+
+button {
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary-text);
+  background: var(--primary);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* A visible outline for keyboard users on every interactive element. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Errors are shown as text with a border, not by colour alone. */
+.error,
+.success {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid;
+}
+
+.error {
+  color: var(--error);
+  background: var(--error-background);
+}
+
+.success {
+  color: var(--success);
+  background: var(--success-background);
+}
+
+.hint {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+button.secondary {
+  color: var(--primary);
+  background: var(--surface);
+  border: 1px solid var(--primary);
+}
+
+/* Page header shown after login. */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-header nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+
+a {
+  color: var(--primary);
+}
+
+a[aria-current="page"] {
+  font-weight: 600;
+}
+
+.current-user {
+  color: var(--muted);
+}
+
+section {
+  margin-bottom: 2rem;
+}
+
+/* Wide tables scroll inside their wrapper instead of breaking the layout. */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
