@@ -21,6 +21,13 @@ const NAV_ITEMS = [
     icon: "folder",
     roles: ["admin", "analyst", "viewer"],
   },
+  {
+    key: "verifications",
+    label: "Verifications",
+    href: "verifications.html",
+    icon: "shield",
+    roles: ["admin", "analyst"],
+  },
 ];
 
 // Simple line icons (24x24 SVG paths).
@@ -29,6 +36,7 @@ const ICONS = {
   dashboard: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
   folder:
     "M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z",
+  shield: "M12 3 5 6v5c0 4.4 2.9 8.3 7 9.6 4.1-1.3 7-5.2 7-9.6V6l-7-3Z",
   logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
   copy: "M9 9h10v10H9zM5 15V5h10",
 };
