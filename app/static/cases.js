@@ -1,39 +1,40 @@
 // Cases page: lists the cases the user may see, and lets analysts create one.
 
 import { apiRequest, clearError, showError } from "./api.js";
-import { formatTime, startPage, tableCell } from "./page.js";
+import { formatTime, showMessage, startPage, tableCell } from "./page.js";
 
 const pageError = document.getElementById("page-error");
-const listHeading = document.getElementById("list-heading");
+const pageSuccess = document.getElementById("page-success");
 const filterInput = document.getElementById("case-filter");
 const status = document.getElementById("cases-status");
+const empty = document.getElementById("cases-empty");
 const table = document.getElementById("cases-table");
 const tableBody = document.getElementById("cases-body");
 
-const newCaseSection = document.getElementById("new-case");
+const newCaseButton = document.getElementById("new-case-button");
+const dialog = document.getElementById("new-case-dialog");
 const form = document.getElementById("new-case-form");
 const formError = document.getElementById("new-case-error");
-const formSuccess = document.getElementById("new-case-success");
-const submitButton = form.querySelector("button");
+const submitButton = form.querySelector('button[type="submit"]');
 
 let cases = [];
 
 async function init() {
   let user;
   try {
-    user = await startPage();
+    user = await startPage("cases");
   } catch (error) {
     status.textContent = "";
     showError(pageError, error);
     return;
   }
 
-  // Only hides the form; the server rejects other roles with 403 anyway.
   if (user.role === "analyst") {
-    newCaseSection.hidden = false;
+    newCaseButton.hidden = false;
   }
   if (user.role === "admin") {
-    listHeading.textContent = "All cases";
+    document.getElementById("list-intro").textContent =
+      "Every case in the system.";
   }
   await loadCases();
 }
@@ -43,6 +44,9 @@ async function loadCases() {
     const data = await apiRequest("GET", "/cases");
     // The exact response shape is A's call; accept a list or { cases: [...] }.
     cases = Array.isArray(data) ? data : (data?.cases ?? []);
+    cases.sort((a, b) =>
+      String(b.created_at).localeCompare(String(a.created_at)),
+    );
     showCases();
   } catch (error) {
     status.textContent = "";
@@ -61,19 +65,17 @@ function showCases() {
 
   tableBody.replaceChildren(...shown.map(caseRow));
   table.hidden = shown.length === 0;
-
-  if (cases.length === 0) {
-    status.textContent = "No cases yet.";
-  } else if (shown.length === 0) {
-    status.textContent = "No cases match the filter.";
-  } else {
-    status.textContent = `Showing ${shown.length} of ${cases.length} cases.`;
-  }
+  empty.hidden = shown.length > 0;
+  empty.textContent =
+    cases.length === 0 ? "No cases yet." : "No cases match the filter.";
+  status.textContent =
+    cases.length === 0 ? "" : `${shown.length} of ${cases.length} cases`;
 }
 
 function caseRow(item) {
   const link = document.createElement("a");
   link.href = `case.html?id=${encodeURIComponent(item.id)}`;
+  link.className = "mono";
   link.textContent = item.case_number;
 
   const row = document.createElement("tr");
@@ -85,10 +87,19 @@ function caseRow(item) {
   return row;
 }
 
+newCaseButton.addEventListener("click", () => {
+  form.reset();
+  clearError(formError);
+  dialog.showModal();
+});
+
+dialog.querySelector("[data-close]").addEventListener("click", () => {
+  dialog.close();
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError(formError);
-  formSuccess.hidden = true;
   submitButton.disabled = true;
 
   // form.elements is used because form.title is the form's own title attribute.
@@ -99,10 +110,14 @@ form.addEventListener("submit", async (event) => {
   }
 
   try {
-    await apiRequest("POST", "/cases", { json: body });
-    form.reset();
-    formSuccess.textContent = "Case created.";
-    formSuccess.hidden = false;
+    const created = await apiRequest("POST", "/cases", { json: body });
+    dialog.close();
+    showMessage(
+      pageSuccess,
+      created?.case_number
+        ? `Case ${created.case_number} created.`
+        : "Case created.",
+    );
     await loadCases();
   } catch (error) {
     showError(formError, error);

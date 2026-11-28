@@ -4,38 +4,66 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sign in · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="login.js"></script>
   </head>
-  <body>
-    <main class="narrow">
-      <h1>ChainTrace</h1>
-      <p class="subtitle">Evidence custody ledger</p>
+  <body class="login-page">
+    <main class="login-shell">
+      <div class="login-brand">
+        <svg
+          viewBox="0 0 24 24"
+          width="48"
+          height="48"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-3.5 10.5 2.5 2.5 4.5-5"
+          />
+        </svg>
+        <h1>ChainTrace</h1>
+        <p>Tamper-evident custody ledger for digital evidence</p>
+      </div>
 
-      <form id="login-form">
+      <form id="login-form" class="login-card">
         <h2>Sign in</h2>
-        <p id="login-error" class="error" role="alert" hidden></p>
+        <p>Use the account your administrator created for you.</p>
 
-        <label for="username">Username</label>
-        <input
-          id="username"
-          name="username"
-          autocomplete="username"
-          maxlength="32"
-          required
-        />
+        <p id="login-error" class="alert alert-error" role="alert" hidden></p>
 
-        <label for="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          required
-        />
+        <div class="field">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            autocomplete="username"
+            maxlength="32"
+            required
+          />
+        </div>
 
-        <button type="submit">Sign in</button>
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <button type="submit" class="btn btn-block">Sign in</button>
       </form>
+
+      <p class="login-footnote">
+        Every sign-in attempt is recorded in the audit log.
+      </p>
     </main>
   </body>
 </html>

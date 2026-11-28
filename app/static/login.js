@@ -1,4 +1,4 @@
-// Login page: sends the username and password, then opens the cases page.
+// Login page: sends the username and password, then opens the dashboard.
 
 import { clearError, login, showError } from "./api.js";
 
@@ -14,7 +14,7 @@ form.addEventListener("submit", async (event) => {
 
   try {
     await login(form.username.value.trim(), form.password.value);
-    window.location.assign("cases.html");
+    window.location.assign("dashboard.html");
   } catch (error) {
     // Clear the password so it isn't left on screen, and let the user retry.
     form.password.value = "";
