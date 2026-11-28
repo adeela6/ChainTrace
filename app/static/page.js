@@ -22,6 +22,20 @@ export function formatTime(isoTime) {
   return new Date(isoTime).toLocaleString();
 }
 
+// Turns a byte count into "512 B", "14.2 KB" or "3.1 MB".
+export function formatSize(bytes) {
+  if (bytes == null) {
+    return "";
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 // Builds a table cell from text or an element. Text is always set with
 // textContent, so data from the server can never run as HTML.
 export function tableCell(content) {

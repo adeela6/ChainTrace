@@ -177,6 +177,31 @@ table {
   background: var(--surface);
 }
 
+/* Case and evidence details as label/value pairs. */
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.details dt {
+  font-weight: 600;
+}
+
+.details dd {
+  margin: 0;
+}
+
+/* SHA-256 hashes are long; let them wrap instead of widening the page. */
+.hash {
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
 th,
 td {
   padding: 0.5rem 0.75rem;

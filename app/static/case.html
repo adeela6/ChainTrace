@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Case · ChainTrace</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="case.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="cases.html">ChainTrace</a>
+      <nav aria-label="Main">
+        <a href="cases.html">Cases</a>
+      </nav>
+      <span id="current-user" class="current-user"></span>
+      <button id="logout-button" type="button" class="secondary">
+        Sign out
+      </button>
+    </header>
+
+    <main>
+      <p><a href="cases.html">← Back to cases</a></p>
+      <h1 id="case-heading">Case</h1>
+      <p id="page-error" class="error" role="alert" hidden></p>
+
+      <section id="case-details" hidden>
+        <dl class="details">
+          <dt>Title</dt>
+          <dd id="case-title"></dd>
+          <dt>Description</dt>
+          <dd id="case-description"></dd>
+          <dt>Created</dt>
+          <dd id="case-created"></dd>
+        </dl>
+      </section>
+
+      <!-- Shown to analysts only. The server still checks the role. -->
+      <section id="upload" hidden>
+        <form id="upload-form">
+          <h2>Register evidence</h2>
+          <p id="upload-error" class="error" role="alert" hidden></p>
+          <p id="upload-success" class="success" role="status" hidden></p>
+
+          <label for="evidence-file">
+            Evidence file
+            <span class="hint">
+              (.txt, .log, .csv, .json, .pdf, .png, .jpg or .zip, up to 25 MB)
+            </span>
+          </label>
+          <input
+            id="evidence-file"
+            name="file"
+            type="file"
+            accept=".txt,.log,.csv,.json,.pdf,.png,.jpg,.zip"
+            required
+          />
+
+          <button type="submit">Register evidence</button>
+        </form>
+      </section>
+
+      <section id="evidence-section" hidden>
+        <h2>Evidence</h2>
+        <p id="evidence-status" role="status"></p>
+        <div class="table-wrap">
+          <table id="evidence-table" hidden>
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">SHA-256</th>
+                <th scope="col">Size</th>
+                <th scope="col">Registered</th>
+              </tr>
+            </thead>
+            <tbody id="evidence-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
