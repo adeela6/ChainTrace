@@ -15,7 +15,7 @@ gets a new block back, checks it, and stores it.
 
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from app.engine.exceptions import BlockError
 from app.engine.hashing import hash_record
@@ -72,7 +72,7 @@ def utc_now_iso() -> str:
     """Current UTC time in the team doc's format, e.g. 2026-11-10T08:30:00.123Z."""
 
     # Take the current time in UTC (never local time, so all laptops agree).
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Format with milliseconds and a trailing Z, as agreed in the team doc.
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"

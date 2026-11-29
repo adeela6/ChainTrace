@@ -1,6 +1,6 @@
+import json
 from hashlib import sha256
 from pathlib import Path
-import json
 
 CHUNK_SIZE = 64 * 1024 # 64kb, for hash_file function
 

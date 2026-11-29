@@ -7,7 +7,6 @@ from sqlalchemy.exc import DBAPIError
 from app.config import Settings
 from app.main import create_app
 from app.repository import audit
-from app.repository.models import Block
 
 
 @pytest.fixture
@@ -37,9 +36,6 @@ def test_unknown_route_uses_error_envelope(app):
 
 
 def test_blocks_are_append_only(db):
-    db.add(Block(index=0, event_type="GENESIS", payload_json="{}",
-                 prev_hash="0" * 64, block_hash="a" * 64))
-    db.commit()
     with pytest.raises(DBAPIError):
         db.execute(text("UPDATE blocks SET block_hash='x' WHERE \"index\"=0"))
     db.rollback()

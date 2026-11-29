@@ -1,16 +1,14 @@
-import binascii
 import base64
-
-
+import binascii
 
 from cryptography.fernet import Fernet, InvalidToken
-from app.engine.exceptions import KeyManagementError
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
 
+from app.engine.exceptions import KeyManagementError
 from app.engine.hashing import hash_bytes
 
 KEY_SIZE = 32

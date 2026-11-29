@@ -88,7 +88,7 @@ def test_canonical_json_exact_format():
 
 
 def test_canonical_json_keeps_unicode():
-    assert canonical_json({"name": "José"}) == '{"name":"José"}'.encode("utf-8")
+    assert canonical_json({"name": "José"}) == '{"name":"José"}'.encode()
 
 
 def test_hash_record_ignores_key_order():
