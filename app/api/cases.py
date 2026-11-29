@@ -12,8 +12,7 @@ from app.api.deps import AuthContext, CurrentAuth, DbSession, require_role
 from app.api.errors import err
 from app.api.views import case_view, evidence_view
 from app.repository import audit
-from app.repository.models import Case, CaseMember, Evidence
-
+from app.repository.models import Case, CaseMember, Evidence, User
 router = APIRouter(prefix="/cases", tags=["cases"])
 
 
@@ -87,7 +86,18 @@ def get_case(case_id: str, request: Request, ctx: CurrentAuth, db: DbSession):
         .where(Evidence.case_id == case.id)
         .order_by(Evidence.registered_at)
     ).all()
-    return {
+    result = {
         "case": case_view(case, ctx.user.role),
         "evidence": [evidence_view(e, ctx.user.role) for e in evidence],
     }
+    if ctx.user.role != "viewer":  # viewers never see usernames
+        members = db.execute(
+            select(User.id, User.username, User.role)
+            .join(CaseMember, CaseMember.user_id == User.id)
+            .where(CaseMember.case_id == case.id, User.is_active.is_(True))
+            .order_by(User.username)
+        ).all()
+        result["members"] = [
+            {"id": m.id, "username": m.username, "role": m.role} for m in members
+        ]
+    return result

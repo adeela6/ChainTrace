@@ -2,7 +2,10 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet
 from fastapi import FastAPI
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.staticfiles import StaticFiles
 
+from app.api.admin_audit import router as admin_audit_router
 from app.api.auth import router as auth_router
 from app.api.cases import router as cases_router
 from app.api.errors import register_error_handlers
@@ -12,6 +15,18 @@ from app.api.transfers import router as transfers_router
 from app.config import Settings
 from app.repository.database import init_db, make_engine, make_session_factory
 from app.repository.ledger import ensure_genesis
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+class SiteFiles(StaticFiles):
+    """Serves the frontend. Anything that isn't a GET/HEAD for a real file is a plain
+    404, so unknown API paths keep the NOT_FOUND envelope for every method."""
+
+    async def get_response(self, path, scope):
+        if scope["method"] not in ("GET", "HEAD"):
+            raise StarletteHTTPException(status_code=404)
+        return await super().get_response(path, scope)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -37,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     with session_factory() as db:
         ensure_genesis(db)
     app.state.session_factory = session_factory
-    app.state.limiter = RateLimiter()  # fresh per app, so tests don't share counters
+    app.state.limiter = RateLimiter()   
 
     register_error_handlers(app)
 
@@ -45,5 +60,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cases_router, prefix="/api/v1")
     app.include_router(evidence_router, prefix="/api/v1")
     app.include_router(transfers_router, prefix="/api/v1")
+    app.include_router(admin_audit_router, prefix="/api/v1")
+    # C adds the reports router here (c/case-report), above the static mount.
+
+    # KEEP THIS LAST: the site mount matches every path no API route handled.
+    # check_dir=False so the app still starts before app/static exists.
+    app.mount("/", SiteFiles(directory=STATIC_DIR, html=True, check_dir=False), name="site")
 
     return app
