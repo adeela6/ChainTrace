@@ -8,6 +8,7 @@ from app.api.cases import router as cases_router
 from app.api.errors import register_error_handlers
 from app.api.evidence import router as evidence_router
 from app.api.ratelimit import RateLimiter
+from app.api.transfers import router as transfers_router
 from app.config import Settings
 from app.repository.database import init_db, make_engine, make_session_factory
 from app.repository.ledger import ensure_genesis
@@ -43,5 +44,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(cases_router, prefix="/api/v1")
     app.include_router(evidence_router, prefix="/api/v1")
+    app.include_router(transfers_router, prefix="/api/v1")
 
     return app
