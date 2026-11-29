@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Evidence · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="evidence.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <p class="breadcrumb">
+            <a href="cases.html">Cases</a> /
+            <a id="crumb-case" href="cases.html">Case</a> /
+            <span id="crumb-evidence">Evidence</span>
+          </p>
+          <div class="page-head">
+            <div>
+              <h1 id="evidence-heading">Loading evidence…</h1>
+              <p id="evidence-id" class="mono"></p>
+            </div>
+            <div class="actions">
+              <!-- Shown only to the current custodian. The server checks it again. -->
+              <button id="transfer-button" type="button" class="btn" hidden>
+                Transfer custody
+              </button>
+            </div>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+          <p
+            id="page-success"
+            class="alert alert-success"
+            role="status"
+            hidden
+          ></p>
+
+          <!-- Pending transfer: an action for the receiver, a note for the sender. -->
+          <section id="pending-banner" class="banner" hidden>
+            <div>
+              <strong id="pending-title"></strong>
+              <p id="pending-text"></p>
+            </div>
+            <button id="accept-button" type="button" class="btn" hidden>
+              Review and accept
+            </button>
+          </section>
+
+          <div class="two-column">
+            <section id="details-card" class="card" hidden>
+              <div class="card-head"><h2>Evidence details</h2></div>
+              <div class="card-body">
+                <dl class="details">
+                  <dt>SHA-256</dt>
+                  <dd id="detail-hash"></dd>
+                  <dt>Size</dt>
+                  <dd id="detail-size"></dd>
+                  <dt>File type</dt>
+                  <dd id="detail-type"></dd>
+                  <dt>Registered</dt>
+                  <dd id="detail-registered"></dd>
+                  <dt>Current custodian</dt>
+                  <dd id="detail-custodian"></dd>
+                </dl>
+              </div>
+            </section>
+
+            <!-- Admins and analysts only. The server still checks the role. -->
+            <section id="verify-card" class="card" hidden>
+              <div class="card-head">
+                <div>
+                  <h2>Integrity check</h2>
+                  <p class="muted">
+                    Re-hashes the stored file and checks this item's blocks.
+                  </p>
+                </div>
+                <button
+                  id="verify-button"
+                  type="button"
+                  class="btn btn-secondary"
+                >
+                  Verify evidence
+                </button>
+              </div>
+              <div class="card-body">
+                <p
+                  id="verify-error"
+                  class="alert alert-error"
+                  role="alert"
+                  hidden
+                ></p>
+                <div id="verify-result" role="status">
+                  <p class="empty-state">Not checked in this session yet.</p>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section id="timeline-card" class="card" hidden>
+            <div class="card-head">
+              <h2>Custody timeline</h2>
+              <span class="muted">
+                Every step is a signed block in the ledger.
+              </span>
+            </div>
+            <div class="card-body">
+              <ol id="timeline" class="timeline"></ol>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="transfer-dialog" aria-labelledby="transfer-title">
+      <form id="transfer-form">
+        <h2 id="transfer-title">Transfer custody</h2>
+        <p class="dialog-intro">
+          You are handing over <strong id="transfer-file"></strong>. Custody
+          moves only after the receiver accepts.
+        </p>
+        <p
+          id="transfer-error"
+          class="alert alert-error"
+          role="alert"
+          hidden
+        ></p>
+
+        <div class="field" id="recipient-select-field">
+          <label for="recipient-select">Receiving analyst</label>
+          <select id="recipient-select" name="to_user_id"></select>
+        </div>
+        <div class="field" id="recipient-id-field" hidden>
+          <label for="recipient-id">
+            Receiving analyst's user ID
+            <span class="hint">(ask the receiver for it)</span>
+          </label>
+          <input id="recipient-id" name="to_user_id" />
+        </div>
+
+        <div class="field">
+          <label for="transfer-reason">
+            Reason <span class="hint">(recorded in the ledger)</span>
+          </label>
+          <textarea
+            id="transfer-reason"
+            name="reason"
+            maxlength="1000"
+            rows="3"
+            required
+          ></textarea>
+        </div>
+
+        <div class="field">
+          <label for="transfer-password">Your password</label>
+          <input
+            id="transfer-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <span class="hint">
+            Needed to sign this transfer with your private key.
+          </span>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Sign and transfer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="accept-dialog" aria-labelledby="accept-title">
+      <form id="accept-form">
+        <h2 id="accept-title">Accept custody</h2>
+        <p id="accept-summary" class="dialog-intro"></p>
+        <p id="accept-error" class="alert alert-error" role="alert" hidden></p>
+
+        <div class="field">
+          <span class="label">SHA-256 recorded in the ledger</span>
+          <code id="accept-hash" class="hash-full"></code>
+        </div>
+
+        <label class="checkbox">
+          <input id="accept-confirm" type="checkbox" required />
+          I have checked that the file I received has this exact SHA-256 hash.
+        </label>
+
+        <div class="field">
+          <label for="accept-password">Your password</label>
+          <input
+            id="accept-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <span class="hint">
+            Needed to sign the acceptance with your private key.
+          </span>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Sign and accept</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

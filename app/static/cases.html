@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cases · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="cases.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <div class="page-head">
+            <div>
+              <h1>Cases</h1>
+              <p id="list-intro">Cases you are a member of.</p>
+            </div>
+            <!-- Analysts only. The server still checks the role. -->
+            <button id="new-case-button" type="button" class="btn" hidden>
+              New case
+            </button>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+          <p
+            id="page-success"
+            class="alert alert-success"
+            role="status"
+            hidden
+          ></p>
+
+          <section class="card">
+            <div class="card-head">
+              <label for="case-filter" class="visually-hidden">
+                Filter by case number or title
+              </label>
+              <input
+                id="case-filter"
+                type="search"
+                placeholder="Filter by case number or title"
+              />
+              <span id="cases-status" class="muted" role="status">
+                Loading cases…
+              </span>
+            </div>
+            <p id="cases-empty" class="empty-state" hidden></p>
+            <div class="table-wrap">
+              <table id="cases-table" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">Case number</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Created</th>
+                  </tr>
+                </thead>
+                <tbody id="cases-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="new-case-dialog" aria-labelledby="new-case-title">
+      <form id="new-case-form">
+        <h2 id="new-case-title">New case</h2>
+        <p
+          id="new-case-error"
+          class="alert alert-error"
+          role="alert"
+          hidden
+        ></p>
+
+        <div class="field">
+          <label for="case-title">Title</label>
+          <input id="case-title" name="title" maxlength="120" required />
+        </div>
+
+        <div class="field">
+          <label for="case-description">
+            Description
+            <span class="hint">(optional, up to 1000 characters)</span>
+          </label>
+          <textarea
+            id="case-description"
+            name="description"
+            maxlength="1000"
+            rows="4"
+          ></textarea>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Create case</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

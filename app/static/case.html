@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Case · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="case.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <p class="breadcrumb">
+            <a href="cases.html">Cases</a> / <span id="crumb-case">Case</span>
+          </p>
+          <div class="page-head">
+            <div>
+              <h1 id="case-heading">Loading case…</h1>
+              <p id="case-number" class="mono"></p>
+            </div>
+            <!-- Analysts only. The server still checks the role. -->
+            <button id="upload-button" type="button" class="btn" hidden>
+              Register evidence
+            </button>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+          <p
+            id="page-success"
+            class="alert alert-success"
+            role="status"
+            hidden
+          ></p>
+
+          <section id="case-details" class="card" hidden>
+            <div class="card-head"><h2>Case details</h2></div>
+            <div class="card-body">
+              <dl class="details">
+                <dt>Description</dt>
+                <dd id="case-description"></dd>
+                <dt>Created</dt>
+                <dd id="case-created"></dd>
+                <dt>Evidence items</dt>
+                <dd id="case-count"></dd>
+              </dl>
+            </div>
+          </section>
+
+          <section id="evidence-section" class="card" hidden>
+            <div class="card-head">
+              <h2>Evidence</h2>
+              <span class="muted">
+                Each file's SHA-256 fingerprint is recorded in the ledger.
+              </span>
+            </div>
+            <p id="evidence-empty" class="empty-state" hidden></p>
+            <div class="table-wrap">
+              <table id="evidence-table" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">File</th>
+                    <th scope="col">SHA-256</th>
+                    <th scope="col">Size</th>
+                    <th scope="col">Registered</th>
+                  </tr>
+                </thead>
+                <tbody id="evidence-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="upload-dialog" aria-labelledby="upload-title">
+      <form id="upload-form">
+        <h2 id="upload-title">Register evidence</h2>
+        <p id="upload-error" class="alert alert-error" role="alert" hidden></p>
+
+        <div class="field">
+          <label for="evidence-file">Evidence file</label>
+          <input
+            id="evidence-file"
+            name="file"
+            type="file"
+            accept=".txt,.log,.csv,.json,.pdf,.png,.jpg,.zip"
+            required
+          />
+          <span class="hint">
+            .txt, .log, .csv, .json, .pdf, .png, .jpg or .zip, up to 25 MB. The
+            server computes the SHA-256 hash and adds a signed REGISTER block to
+            the ledger.
+          </span>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Register evidence</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
