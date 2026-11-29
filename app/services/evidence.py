@@ -1,5 +1,5 @@
 import codecs
-import hashlib
+import logging
 import os
 import re
 from pathlib import Path
@@ -11,9 +11,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errors import err
-from app.repository import audit
+from app.engine.blocks import REGISTER, build_block
+from app.engine.exceptions import BlockError, KeyManagementError
+from app.engine.hashing import hash_file
+from app.engine.keys import decrypt_private_key
+from app.repository import audit, ledger
 from app.repository.models import Evidence, User, new_id
 
+logger = logging.getLogger("chaintrace")
 CHUNK = 64 * 1024
 
 FILE_TYPES = {
@@ -35,20 +40,31 @@ SIGNATURES = {
 
 
 
-def compute_file_hash(path: Path) -> str:
-    #temporary: B's SHA-256
-    
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(CHUNK):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
-def append_register_block(db: Session, *, user: User, evidence: Evidence) -> int | None:
-    #B's 
-    
-    return None
+def append_register_block(
+    db: Session, *, user: User, evidence: Evidence, master_key: str
+) -> int:
+     
+    if not user.encrypted_private_key or not user.public_key:
+        raise KeyManagementError("User has no signing key")
+    private_key = decrypt_private_key(user.encrypted_private_key, master_key)
+    block = build_block(
+        ledger.get_last_block(db),
+        event_type=REGISTER,
+        case_id=evidence.case_id,
+        evidence_id=evidence.id,
+        actor_id=user.id,
+        payload={
+            "evidence_sha256": evidence.sha256,
+            "size_bytes": evidence.size_bytes,
+            "mime_type": evidence.mime_type,
+            "original_filename": evidence.original_filename,
+        },
+        private_key=private_key,
+    )
+    ledger.append_block(db, block, signer_public_key_b64=user.public_key)
+    return block["index"]
 
 
 # File checks
@@ -135,7 +151,7 @@ def register_evidence(
         if not content_matches(tmp_path, ext):
             raise reject("INVALID_FILE_TYPE", "content_does_not_match_extension")
 
-        sha256 = compute_file_hash(tmp_path)
+        sha256 = hash_file(tmp_path)
 
         if db.scalar(
             select(Evidence.id).where(
@@ -171,7 +187,17 @@ def register_evidence(
         except IntegrityError:
             raise reject("DUPLICATE_EVIDENCE", "same_hash_in_this_case") from None
 
-        block_index = append_register_block(db, user=user, evidence=evidence)
+        try:
+            block_index = append_register_block(
+                db, user=user, evidence=evidence,
+                master_key=request.app.state.settings.CHAINTRACE_MASTER_KEY,
+            )
+        except (BlockError, KeyManagementError) as exc:
+            # Signing our own block failing is a server problem, never the client's.
+            logger.exception("REGISTER block append failed")
+            raise reject(
+                "INTERNAL_ERROR", f"block_append_failed:{getattr(exc, 'code', 'KEY')}"
+            ) from None
         audit.log_request(
             db, request,
             actor_id=actor_id, actor_role=actor_role,

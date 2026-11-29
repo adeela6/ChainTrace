@@ -7,12 +7,14 @@ from datetime import UTC, datetime
 import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.security import hash_password
 from app.config import Settings
+from app.engine.exceptions import BlockError
+from app.engine.keys import new_user_keys
 from app.main import create_app
-from app.repository.models import AuditEvent, CaseMember, User
+from app.repository.models import AuditEvent, Block, CaseMember, Evidence, User
 
 PASSWORD = "correct-horse-battery"
 PNG = b"\x89PNG\r\n\x1a\n" + b"fake-image-data"
@@ -30,9 +32,10 @@ def app(tmp_path):
     return create_app(settings)
 
 
-def login_as(app, username, role="analyst"):
+def login_as(app, username, role="analyst", with_keys=True):
+    keys = new_user_keys(app.state.settings.CHAINTRACE_MASTER_KEY) if with_keys else {}
     with app.state.session_factory() as db:
-        db.add(User(username=username, password_hash=hash_password(PASSWORD), role=role))
+        db.add(User(username=username, password_hash=hash_password(PASSWORD), role=role, **keys))
         db.commit()
     client = TestClient(app)
     r = client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
@@ -233,3 +236,54 @@ def test_upload_rate_limit(app):
         assert upload(c, h, case["id"], content=f"file {i}".encode()).status_code == 201
     r = upload(c, h, case["id"], content=b"one too many")
     assert r.status_code == 429 and code(r) == "RATE_LIMITED"
+
+def blocks(app):
+    with app.state.session_factory() as db:
+        return list(db.scalars(select(Block).order_by(Block.index)))
+
+
+def test_genesis_block_exists_at_startup(app):
+    rows = blocks(app)
+    assert len(rows) == 1 and rows[0].event_type == "GENESIS" and rows[0].index == 0
+
+
+def test_upload_appends_a_linked_register_block(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    ev1 = upload(c, h, case["id"], content=b"one").json()["evidence"]
+    ev2 = upload(c, h, case["id"], content=b"two").json()["evidence"]
+    genesis, b1, b2 = blocks(app)
+    assert (b1.index, b1.event_type, b1.evidence_id) == (1, "REGISTER", ev1["id"])
+    assert b1.prev_hash == genesis.block_hash
+    assert b2.index == 2 and b2.evidence_id == ev2["id"] and b2.prev_hash == b1.block_hash
+    assert json.loads(b1.payload_json)["evidence_sha256"] == ev1["sha256"]
+    assert b1.signature and b1.key_fingerprint
+    logged = [json.loads(r.details_json)["block_index"] for r in audit_rows(app, "EVIDENCE_REGISTERED")]
+    assert logged == [1, 2]
+
+
+def assert_nothing_left_behind(app, r):
+    assert r.status_code == 500 and code(r) == "INTERNAL_ERROR"
+    with app.state.session_factory() as db:
+        assert db.scalar(select(func.count()).select_from(Evidence)) == 0
+    assert len(blocks(app)) == 1  # genesis only
+    assert storage_files(app) == []
+    assert len(audit_rows(app, "UPLOAD_REJECTED")) == 1
+
+
+def test_failed_block_append_leaves_nothing_behind(app, monkeypatch):
+    def boom(*args, **kwargs):
+        raise BlockError("CHAIN_CONFLICT", "simulated")
+
+    monkeypatch.setattr("app.services.evidence.append_register_block", boom)
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    r = upload(c, h, case["id"])
+    assert "simulated" not in r.text  # no internals in the response
+    assert_nothing_left_behind(app, r)
+
+
+def test_analyst_without_signing_key_cannot_register(app):
+    c, h = login_as(app, "alice", with_keys=False)
+    case = new_case(c, h)
+    assert_nothing_left_behind(app, upload(c, h, case["id"]))

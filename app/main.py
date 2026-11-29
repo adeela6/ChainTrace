@@ -10,6 +10,7 @@ from app.api.evidence import router as evidence_router
 from app.api.ratelimit import RateLimiter
 from app.config import Settings
 from app.repository.database import init_db, make_engine, make_session_factory
+from app.repository.ledger import ensure_genesis
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -31,7 +32,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="ChainTrace", version="1.0.0")
     app.state.settings = settings
     app.state.engine = engine
-    app.state.session_factory = make_session_factory(engine)
+    session_factory = make_session_factory(engine)
+    with session_factory() as db:
+        ensure_genesis(db)
+    app.state.session_factory = session_factory
     app.state.limiter = RateLimiter()  # fresh per app, so tests don't share counters
 
     register_error_handlers(app)

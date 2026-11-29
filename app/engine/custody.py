@@ -16,7 +16,6 @@ so the rules can never drift apart.
 from app.engine.blocks import ACCEPT, GENESIS, REGISTER, TRANSFER
 from app.engine.exceptions import CustodyError
 
-
 # ---------- working out the current state ----------
 
 def custody_state(blocks: list, evidence_id: str):
