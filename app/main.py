@@ -10,6 +10,7 @@ from app.api.auth import router as auth_router
 from app.api.cases import router as cases_router
 from app.api.errors import register_error_handlers
 from app.api.evidence import router as evidence_router
+from app.api.reports import router as reports_router
 from app.api.ratelimit import RateLimiter
 from app.api.transfers import router as transfers_router
 from app.config import Settings
@@ -61,7 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(evidence_router, prefix="/api/v1")
     app.include_router(transfers_router, prefix="/api/v1")
     app.include_router(admin_audit_router, prefix="/api/v1")
-    # C adds the reports router here (c/case-report), above the static mount.
+    app.include_router(reports_router, prefix="/api/v1")
 
     # KEEP THIS LAST: the site mount matches every path no API route handled.
     # check_dir=False so the app still starts before app/static exists.
