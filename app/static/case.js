@@ -48,9 +48,9 @@ async function init() {
   }
 }
 
-// The page fetches the report itself (with the session cookie) and then hands
-// the file to the browser. A plain link would let download managers like IDM
-// grab the URL and fetch it without the cookie, which the server rejects.
+// The page asks for the report wrapped in JSON, then saves it as a normal file.
+// Download managers like IDM grab raw PDF responses (the page then gets an
+// empty file), but they leave JSON alone.
 async function downloadReport(button) {
   const format = button.dataset.format;
   const label = button.textContent;
@@ -59,27 +59,22 @@ async function downloadReport(button) {
   button.textContent = "Preparing…";
 
   try {
-    const response = await fetch(
-      `/api/v1/cases/${encodeURIComponent(caseId)}/export?format=${format}`,
-      { credentials: "same-origin" },
+    const report = await apiRequest(
+      "GET",
+      `/cases/${encodeURIComponent(caseId)}/export?format=${format}&wrapped=true`,
     );
-    if (!response.ok) {
-      const body = await response.json().catch(() => null);
-      throw new Error(body?.error?.message ?? "The report could not be exported.");
-    }
-    // The server names the file, e.g. CT-2026-0001-report.pdf.
-    const disposition = response.headers.get("Content-Disposition") ?? "";
-    const filename =
-      disposition.match(/filename="([^"]+)"/)?.[1] ?? `case-report.${format}`;
+    // Base64 text back into the file's bytes.
+    const bytes = Uint8Array.from(atob(report.content_base64), (c) => c.charCodeAt(0));
+    const file = new Blob([bytes], { type: report.content_type });
 
-    const url = URL.createObjectURL(await response.blob());
+    const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = filename;
+    link.download = report.filename; // e.g. CT-2026-0001-report.pdf
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000); // free the memory once it's saved
   } catch (error) {
-    showMessage(pageError, error.message);
+    showError(pageError, error);
   } finally {
     button.disabled = false;
     button.textContent = label;
