@@ -4,12 +4,18 @@ Who may export (test plan section 4): admins, and analysts who are members of
 the case. Viewers get 403 FORBIDDEN; analysts outside the case get 404, the
 same answer as for a case that doesn't exist. Every export is audited as
 REPORT_EXPORTED with the chain head it contains.
+
+`wrapped=true` returns the same file inside JSON ({filename, content_type,
+content_base64}) instead of as a raw download. The case page uses it because
+download managers such as IDM grab raw PDF responses away from the page.
 """
 
+import base64
 import json
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import JSONResponse
 
 from app.api.access import get_visible_case
 from app.api.deps import AuthContext, DbSession, require_role
@@ -29,6 +35,7 @@ def export_case_report(
     ctx: Annotated[AuthContext, Depends(require_role("admin", "analyst"))],
     db: DbSession,
     format: Annotated[Literal["json", "pdf"], Query()] = "json",
+    wrapped: Annotated[bool, Query()] = False,
 ):
     case = get_visible_case(request, db, ctx, case_id)
     report = build_case_report(db, case, ctx.user)
@@ -53,6 +60,15 @@ def export_case_report(
     )
 
     filename = f"{case.case_number}-report.{format}"
+    if wrapped:
+        return JSONResponse(
+            {
+                "filename": filename,
+                "content_type": MEDIA_TYPES[format],
+                "content_base64": base64.b64encode(body).decode("ascii"),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
     return Response(
         content=body,
         media_type=MEDIA_TYPES[format],
