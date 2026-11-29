@@ -1,0 +1,235 @@
+import hashlib
+import json
+import os
+import re
+from datetime import UTC, datetime
+
+import pytest
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.api.security import hash_password
+from app.config import Settings
+from app.main import create_app
+from app.repository.models import AuditEvent, CaseMember, User
+
+PASSWORD = "correct-horse-battery"
+PNG = b"\x89PNG\r\n\x1a\n" + b"fake-image-data"
+
+
+@pytest.fixture
+def app(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        CHAINTRACE_MASTER_KEY=Fernet.generate_key().decode(),
+        DATABASE_URL=f"sqlite:///{tmp_path / 'test.db'}",
+        STORAGE_DIR=str(tmp_path / "storage" / "evidence"),
+        MAX_UPLOAD_MB=1,  # keeps the "too large" test small
+    )
+    return create_app(settings)
+
+
+def login_as(app, username, role="analyst"):
+    with app.state.session_factory() as db:
+        db.add(User(username=username, password_hash=hash_password(PASSWORD), role=role))
+        db.commit()
+    client = TestClient(app)
+    r = client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
+    assert r.status_code == 200
+    return client, {"X-CSRF-Token": r.json()["csrf_token"]}
+
+
+def new_case(client, headers, title="Laptop theft"):
+    r = client.post("/api/v1/cases", json={"title": title}, headers=headers)
+    assert r.status_code == 201
+    return r.json()["case"]
+
+
+def upload(client, headers, case_id, name="note.txt", content=b"hello evidence"):
+    return client.post(
+        f"/api/v1/cases/{case_id}/evidence",
+        files={"file": (name, content)},
+        headers=headers,
+    )
+
+
+def add_member(app, case_id, username):
+    with app.state.session_factory() as db:
+        user_id = db.scalar(select(User.id).where(User.username == username))
+        db.add(CaseMember(case_id=case_id, user_id=user_id))
+        db.commit()
+
+
+def audit_rows(app, event_type):
+    with app.state.session_factory() as db:
+        return list(
+            db.scalars(
+                select(AuditEvent)
+                .where(AuditEvent.event_type == event_type)
+                .order_by(AuditEvent.timestamp)
+            )
+        )
+
+
+def storage_files(app):
+    return sorted(os.listdir(app.state.settings.STORAGE_DIR))
+
+
+def code(response):
+    return response.json()["error"]["code"]
+
+
+#  cases
+def test_create_case(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    year = datetime.now(UTC).year
+    assert re.fullmatch(rf"CT-{year}-0001", case["case_number"])
+    assert new_case(c, h, "Second")["case_number"].endswith("-0002")
+    assert c.get(f"/api/v1/cases/{case['id']}").status_code == 200  # creator is a member
+    assert len(audit_rows(app, "CASE_CREATED")) == 2
+
+
+def test_only_analysts_create_cases_and_input_is_validated(app):
+    viewer, hv = login_as(app, "vic", "viewer")
+    admin, hadm = login_as(app, "root", "admin")
+    assert viewer.post("/api/v1/cases", json={"title": "x"}, headers=hv).status_code == 403
+    assert admin.post("/api/v1/cases", json={"title": "x"}, headers=hadm).status_code == 403
+
+    c, h = login_as(app, "alice")
+    for bad in (
+        {"title": ""},
+        {"title": "a" * 121},
+        {"title": "ok", "description": "d" * 1001},
+        {"title": "ok", "surprise": 1},
+    ):
+        r = c.post("/api/v1/cases", json=bad, headers=h)
+        assert r.status_code == 400 and code(r) == "VALIDATION_ERROR"
+
+
+def test_case_visibility(app):
+    alice, ha = login_as(app, "alice")
+    case = new_case(alice, ha)
+    bob, _ = login_as(app, "bob")
+    root, _ = login_as(app, "root", "admin")
+
+    assert bob.get("/api/v1/cases").json()["cases"] == []
+    r = bob.get(f"/api/v1/cases/{case['id']}")
+    assert r.status_code == 404 and code(r) == "NOT_FOUND"
+    assert len(audit_rows(app, "ACCESS_DENIED")) == 1
+    assert bob.get("/api/v1/cases/not-a-uuid").status_code == 404
+    assert len(root.get("/api/v1/cases").json()["cases"]) == 1  # admin sees all
+
+
+def test_viewer_gets_redacted_data(app):
+    alice, ha = login_as(app, "alice")
+    case = new_case(alice, ha)
+    assert upload(alice, ha, case["id"]).status_code == 201
+    viewer, _ = login_as(app, "vic", "viewer")
+    add_member(app, case["id"], "vic")
+
+    listed = viewer.get("/api/v1/cases").json()["cases"][0]
+    assert set(listed) == {"id", "case_number"}
+    detail = viewer.get(f"/api/v1/cases/{case['id']}").json()
+    assert set(detail["case"]) == {"id", "case_number"}
+    assert set(detail["evidence"][0]) == {"id", "case_id", "sha256"}
+
+
+#  uploads
+def test_upload_success(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    content = b"hello evidence"
+    r = upload(c, h, case["id"], content=content)
+    assert r.status_code == 201
+    ev = r.json()["evidence"]
+    assert ev["sha256"] == hashlib.sha256(content).hexdigest()
+    assert ev["size_bytes"] == len(content)
+
+    stored = os.path.join(app.state.settings.STORAGE_DIR, f"{ev['id']}.bin")
+    with open(stored, "rb") as f:
+        assert f.read() == content
+    assert storage_files(app) == [f"{ev['id']}.bin"]
+
+    rows = audit_rows(app, "EVIDENCE_REGISTERED")
+    assert len(rows) == 1
+    assert "hello evidence" not in rows[0].details_json  
+
+
+def test_filename_cannot_touch_paths(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    r = upload(c, h, case["id"], name="../../etc/passwd.txt")
+    assert r.status_code == 201
+    ev = r.json()["evidence"]
+    assert "/" not in ev["original_filename"] and "\\" not in ev["original_filename"]
+    assert storage_files(app) == [f"{ev['id']}.bin"]
+
+
+@pytest.mark.parametrize(
+    "name, content, status, error",
+    [
+        ("empty.txt", b"", 400, "VALIDATION_ERROR"),
+        ("fake.png", b"this is just text", 400, "INVALID_FILE_TYPE"),
+        ("run.exe", b"MZ", 400, "INVALID_FILE_TYPE"),
+        ("binary.txt", b"abc\x00def", 400, "INVALID_FILE_TYPE"),
+        ("big.txt", b"a" * (1024 * 1024 + 1), 413, "FILE_TOO_LARGE"),
+    ],
+)
+def test_upload_rejections(app, name, content, status, error):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    r = upload(c, h, case["id"], name=name, content=content)
+    assert r.status_code == status and code(r) == error
+    assert storage_files(app) == []  # nothing left behind
+    assert len(audit_rows(app, "UPLOAD_REJECTED")) == 1
+
+
+def test_real_png_signature_is_accepted(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    assert upload(c, h, case["id"], name="photo.png", content=PNG).status_code == 201
+
+
+def test_duplicates(app):
+    c, h = login_as(app, "alice")
+    first = new_case(c, h, "First")
+    second = new_case(c, h, "Second")
+    assert upload(c, h, first["id"]).status_code == 201
+
+    r = upload(c, h, first["id"])  # same file, same case
+    assert r.status_code == 409 and code(r) == "DUPLICATE_EVIDENCE"
+
+    assert upload(c, h, second["id"]).status_code == 201  # other case: allowed silently
+    flags = [json.loads(row.details_json)["duplicate_of_other_case"]
+             for row in audit_rows(app, "EVIDENCE_REGISTERED")]
+    assert flags == [False, True]
+
+
+def test_upload_permissions(app):
+    alice, ha = login_as(app, "alice")
+    case = new_case(alice, ha)
+    url = f"/api/v1/cases/{case['id']}/evidence"
+
+    r = TestClient(app).post(url, files={"file": ("a.txt", b"x")})
+    assert r.status_code == 401
+    r = alice.post(url, files={"file": ("a.txt", b"x")})  # no CSRF header
+    assert r.status_code == 403 and code(r) == "CSRF_FAILED"
+
+    viewer, hv = login_as(app, "vic", "viewer")
+    add_member(app, case["id"], "vic")
+    admin, hadm = login_as(app, "root", "admin")
+    bob, hb = login_as(app, "bob")  # analyst, but not a member
+    assert upload(viewer, hv, case["id"]).status_code == 403
+    assert upload(admin, hadm, case["id"]).status_code == 403
+    assert upload(bob, hb, case["id"]).status_code == 404
+
+
+def test_upload_rate_limit(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    for i in range(10):
+        assert upload(c, h, case["id"], content=f"file {i}".encode()).status_code == 201
+    r = upload(c, h, case["id"], content=b"one too many")
+    assert r.status_code == 429 and code(r) == "RATE_LIMITED"

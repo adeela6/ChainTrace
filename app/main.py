@@ -4,7 +4,9 @@ from cryptography.fernet import Fernet
 from fastapi import FastAPI
 
 from app.api.auth import router as auth_router
+from app.api.cases import router as cases_router
 from app.api.errors import register_error_handlers
+from app.api.evidence import router as evidence_router
 from app.api.ratelimit import RateLimiter
 from app.config import Settings
 from app.repository.database import init_db, make_engine, make_session_factory
@@ -35,5 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
 
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(cases_router, prefix="/api/v1")
+    app.include_router(evidence_router, prefix="/api/v1")
 
     return app
