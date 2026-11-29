@@ -16,6 +16,8 @@ from app.config import Settings
 from app.repository.database import init_db, make_engine, make_session_factory
 from app.repository.ledger import ensure_genesis
 from app.api.reports import router as reports_router
+from app.api.admin import router as admin_router
+from app.api.verify import router as verify_router
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -63,6 +65,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(transfers_router, prefix="/api/v1")
     app.include_router(admin_audit_router, prefix="/api/v1")
     app.include_router(reports_router, prefix="/api/v1")
+    app.include_router(admin_router, prefix="/api/v1")
+    app.include_router(verify_router, prefix="/api/v1")
 
     # KEEP THIS LAST: the site mount matches every path no API route handled.
     # check_dir=False so the app still starts before app/static exists.
