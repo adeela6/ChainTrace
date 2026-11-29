@@ -92,3 +92,11 @@ def take_write_lock(db: Session, evidence_id: str) -> None:
         .values(current_custodian_id=Evidence.current_custodian_id)
         .execution_options(synchronize_session=False)
     )
+
+
+def current_head(db: Session) -> dict | None:
+    """The chain head recorded in exports and verification results."""
+    last = get_last_block(db)
+    if last is None:
+        return None
+    return {"head_index": last["index"], "head_hash": last["block_hash"]}

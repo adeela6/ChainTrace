@@ -145,6 +145,8 @@ def test_require_role_denies_and_audits(app, client):
     @app.get("/t/admin-only")
     def admin_only(ctx: Annotated[AuthContext, Depends(require_role("admin"))]):
         return {"role": ctx.user.role}
+    
+    app.router.routes.insert(0, app.router.routes.pop())
 
     make_user(app, "alice", role="analyst")
     make_user(app, "root", role="admin")
