@@ -122,11 +122,12 @@ form.addEventListener("submit", async (event) => {
   submitButton.textContent = "Uploading…";
 
   try {
-    const created = await apiRequest(
+    const data = await apiRequest(
       "POST",
       `/cases/${encodeURIComponent(caseId)}/evidence`,
       { formData: new FormData(form) },
     );
+    const created = data?.evidence ?? data; // the API answers { evidence: {...} }
     dialog.close();
     showMessage(
       pageSuccess,

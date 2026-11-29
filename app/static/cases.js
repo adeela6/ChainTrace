@@ -110,7 +110,8 @@ form.addEventListener("submit", async (event) => {
   }
 
   try {
-    const created = await apiRequest("POST", "/cases", { json: body });
+    const data = await apiRequest("POST", "/cases", { json: body });
+    const created = data?.case ?? data; // the API answers { case: {...} }
     dialog.close();
     showMessage(
       pageSuccess,
