@@ -1,4 +1,5 @@
-// Case page: case details, its evidence, and (for analysts) registering new evidence.
+// Case page: case details, its evidence, report export (admins and analysts),
+// and (for analysts) registering new evidence.
 
 import { apiRequest, clearError, showError } from "./api.js";
 import {
@@ -16,6 +17,7 @@ const pageError = document.getElementById("page-error");
 const pageSuccess = document.getElementById("page-success");
 const heading = document.getElementById("case-heading");
 
+const exportButtons = document.querySelectorAll(".export-button");
 const uploadButton = document.getElementById("upload-button");
 const dialog = document.getElementById("upload-dialog");
 const form = document.getElementById("upload-form");
@@ -41,7 +43,52 @@ async function init() {
   if (loaded && user.role === "analyst") {
     uploadButton.hidden = false;
   }
+  if (loaded && (user.role === "admin" || user.role === "analyst")) {
+    exportButtons.forEach((button) => (button.hidden = false));
+  }
 }
+
+// The page fetches the report itself (with the session cookie) and then hands
+// the file to the browser. A plain link would let download managers like IDM
+// grab the URL and fetch it without the cookie, which the server rejects.
+async function downloadReport(button) {
+  const format = button.dataset.format;
+  const label = button.textContent;
+  clearError(pageError);
+  button.disabled = true;
+  button.textContent = "Preparing…";
+
+  try {
+    const response = await fetch(
+      `/api/v1/cases/${encodeURIComponent(caseId)}/export?format=${format}`,
+      { credentials: "same-origin" },
+    );
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.error?.message ?? "The report could not be exported.");
+    }
+    // The server names the file, e.g. CT-2026-0001-report.pdf.
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const filename =
+      disposition.match(/filename="([^"]+)"/)?.[1] ?? `case-report.${format}`;
+
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // free the memory once it's saved
+  } catch (error) {
+    showMessage(pageError, error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+exportButtons.forEach((button) =>
+  button.addEventListener("click", () => downloadReport(button)),
+);
 
 async function loadCase() {
   let data;
