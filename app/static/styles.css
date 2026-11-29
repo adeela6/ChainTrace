@@ -891,3 +891,20 @@ tbody tr.selected {
   gap: 0 1.5rem;
   align-items: start;
 }
+
+/* ---------- Users ---------- */
+
+.alert-warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+
+/* The Edit button sits at the right end of each row. */
+td.row-action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.checkbox .hint {
+  display: block; /* the explanation goes under the checkbox label */
+}

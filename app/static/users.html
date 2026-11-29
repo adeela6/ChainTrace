@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Users · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="users.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <div class="page-head">
+            <div>
+              <h1>Users</h1>
+              <p>Create accounts, change roles and deactivate access.</p>
+            </div>
+            <!-- Admins only. The server still checks the role. -->
+            <button id="new-user-button" type="button" class="btn" hidden>
+              New user
+            </button>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+          <p
+            id="page-success"
+            class="alert alert-success"
+            role="status"
+            hidden
+          ></p>
+
+          <section id="users-section" class="card" hidden>
+            <div class="card-head">
+              <label for="user-filter" class="visually-hidden">
+                Filter by username or role
+              </label>
+              <input
+                id="user-filter"
+                type="search"
+                placeholder="Filter by username or role"
+              />
+              <span id="users-status" class="muted" role="status"></span>
+            </div>
+            <p id="users-empty" class="empty-state" hidden></p>
+            <div class="table-wrap">
+              <table id="users-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Username</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Signing key</th>
+                    <th scope="col">Created</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="users-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="new-user-dialog" aria-labelledby="new-user-title">
+      <form id="new-user-form">
+        <h2 id="new-user-title">New user</h2>
+        <p
+          id="new-user-error"
+          class="alert alert-error"
+          role="alert"
+          hidden
+        ></p>
+
+        <div class="field">
+          <label for="new-username">Username</label>
+          <input
+            id="new-username"
+            name="username"
+            autocomplete="off"
+            minlength="3"
+            maxlength="32"
+            pattern="[A-Za-z0-9_.]{3,32}"
+            aria-describedby="new-username-hint"
+            required
+          />
+          <span id="new-username-hint" class="hint">
+            3–32 letters, digits, "_" or ".".
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="new-password">Password</label>
+          <input
+            id="new-password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="10"
+            maxlength="1024"
+            aria-describedby="new-password-hint"
+            required
+          />
+          <span id="new-password-hint" class="hint">
+            At least 10 characters. Share it with the person privately.
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="new-role">Role</label>
+          <select
+            id="new-role"
+            name="role"
+            aria-describedby="new-role-hint"
+            required
+          >
+            <option value="analyst">Analyst</option>
+            <option value="viewer">Viewer</option>
+            <option value="admin">Admin</option>
+          </select>
+          <span id="new-role-hint" class="hint"></span>
+        </div>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Create user</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="edit-user-dialog" aria-labelledby="edit-user-title">
+      <form id="edit-user-form">
+        <h2 id="edit-user-title">Edit user</h2>
+        <p class="dialog-intro">
+          Changing <strong id="edit-username"></strong>. Every change is
+          recorded in the audit log.
+        </p>
+        <p
+          id="edit-user-error"
+          class="alert alert-error"
+          role="alert"
+          hidden
+        ></p>
+
+        <div class="field">
+          <label for="edit-role">Role</label>
+          <select
+            id="edit-role"
+            name="role"
+            aria-describedby="edit-role-hint"
+          >
+            <option value="analyst">Analyst</option>
+            <option value="viewer">Viewer</option>
+            <option value="admin">Admin</option>
+          </select>
+          <span id="edit-role-hint" class="hint"></span>
+        </div>
+
+        <label class="checkbox">
+          <input id="edit-active" name="is_active" type="checkbox" />
+          <span>
+            Account is active
+            <span class="hint">
+              Untick to deactivate: they are signed out at once and can't log
+              in. Their history stays in the ledger.
+            </span>
+          </span>
+        </label>
+
+        <p id="edit-warning" class="alert alert-warn" role="status" hidden></p>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Save changes</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
