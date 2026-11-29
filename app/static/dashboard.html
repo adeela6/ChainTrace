@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="dashboard.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <div class="page-head">
+            <div>
+              <h1>Dashboard</h1>
+              <p id="greeting">Loading…</p>
+            </div>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="stat-label">Cases</div>
+              <div id="stat-cases" class="stat-value">—</div>
+              <div id="stat-cases-note" class="stat-note"></div>
+            </div>
+            <div class="stat" id="stat-ledger-box" hidden>
+              <div class="stat-label">Ledger status</div>
+              <div id="stat-ledger" class="stat-value"></div>
+              <div id="stat-ledger-note" class="stat-note"></div>
+            </div>
+            <div class="stat" id="stat-blocks-box" hidden>
+              <div class="stat-label">Blocks in the chain</div>
+              <div id="stat-blocks" class="stat-value">—</div>
+              <div class="stat-note">Covered by the last verification</div>
+            </div>
+          </div>
+
+          <!-- Admins and analysts only. The server still checks the role. -->
+          <section id="ledger-card" class="card" hidden>
+            <div class="card-head">
+              <div>
+                <h2>Ledger verification</h2>
+                <p class="muted">
+                  Re-checks every block's hash, link and signature, and every
+                  evidence file.
+                </p>
+              </div>
+              <button id="verify-button" type="button" class="btn">
+                Verify chain
+              </button>
+            </div>
+            <div class="card-body">
+              <p
+                id="verify-error"
+                class="alert alert-error"
+                role="alert"
+                hidden
+              ></p>
+              <div id="verify-result" role="status">
+                <p class="empty-state">The chain hasn't been verified yet.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 id="recent-heading">Recent cases</h2>
+              <a href="cases.html">View all cases</a>
+            </div>
+            <p id="recent-empty" class="empty-state" hidden></p>
+            <div class="table-wrap">
+              <table id="recent-table" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">Case number</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Created</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

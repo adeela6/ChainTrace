@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verifications · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="verifications.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <div class="page-head">
+            <div>
+              <h1>Verification history</h1>
+              <p>
+                Every integrity check that has been run. Select up to two
+                results to compare them side by side.
+              </p>
+            </div>
+            <button id="verify-button" type="button" class="btn">
+              Verify chain now
+            </button>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+
+          <section id="history-card" class="card">
+            <div class="card-head filters">
+              <div class="filter">
+                <label for="scope-filter">Scope</label>
+                <select id="scope-filter">
+                  <option value="">All</option>
+                  <option value="chain">Full chain</option>
+                  <option value="case">Case</option>
+                  <option value="evidence">Evidence item</option>
+                </select>
+              </div>
+              <div class="filter">
+                <label for="status-filter">Result</label>
+                <select id="status-filter">
+                  <option value="">All</option>
+                  <option value="PASS">PASS</option>
+                  <option value="FAIL">FAIL</option>
+                </select>
+              </div>
+              <span id="history-status" class="muted" role="status">
+                Loading history…
+              </span>
+            </div>
+            <p id="history-empty" class="empty-state" hidden></p>
+            <div class="table-wrap">
+              <table id="history-table" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <span class="visually-hidden">Select</span>
+                    </th>
+                    <th scope="col">Result</th>
+                    <th scope="col">Scope</th>
+                    <th scope="col">Run at</th>
+                    <th scope="col">Blocks</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">First failure</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="compare-section" aria-live="polite">
+            <h2 id="compare-heading" class="section-title">Result details</h2>
+            <div id="compare-grid" class="compare-grid"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
