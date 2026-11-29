@@ -287,3 +287,14 @@ def test_analyst_without_signing_key_cannot_register(app):
     c, h = login_as(app, "alice", with_keys=False)
     case = new_case(c, h)
     assert_nothing_left_behind(app, upload(c, h, case["id"]))
+
+
+def test_filename_length_boundary(app):
+    c, h = login_as(app, "alice")
+    case = new_case(c, h)
+    r = upload(c, h, case["id"], name="a" * 251 + ".txt", content=b"one")  # 255 chars
+    assert r.status_code == 201
+    assert len(r.json()["evidence"]["original_filename"]) == 255
+    r = upload(c, h, case["id"], name="a" * 252 + ".txt", content=b"two")  # 256 chars
+    assert r.status_code == 400 and code(r) == "VALIDATION_ERROR"
+    assert len(audit_rows(app, "UPLOAD_REJECTED")) == 1

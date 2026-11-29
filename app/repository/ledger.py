@@ -1,12 +1,12 @@
 import json
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.engine.blocks import create_genesis_block, validate_new_block
 from app.engine.hashing import canonical_json
-from app.repository.models import Block
+from app.repository.models import Block, Evidence
 
 
 def block_to_row(block: dict) -> Block:
@@ -63,3 +63,32 @@ def ensure_genesis(db: Session) -> None:
         db.commit()
     except IntegrityError:  # another process created it first
         db.rollback()
+
+
+
+def get_evidence_blocks(db: Session, evidence_id: str) -> list[dict]:
+    rows = db.scalars(
+        select(Block).where(Block.evidence_id == evidence_id).order_by(Block.index)
+    )
+    return [row_to_block(r) for r in rows]
+
+
+def find_transfer_block(db: Session, transfer_id: str) -> dict | None:
+    row = db.scalar(
+        select(Block).where(
+            Block.event_type == "TRANSFER",
+            func.json_extract(Block.payload_json, "$.transfer_id") == transfer_id,
+        )
+    )
+    return row_to_block(row) if row else None
+
+
+def take_write_lock(db: Session, evidence_id: str) -> None:
+    """Call BEFORE reading the custody state. A no-op UPDATE takes SQLite's write
+    lock, so nobody else can append between our read and our insert."""
+    db.execute(
+        update(Evidence)
+        .where(Evidence.id == evidence_id)
+        .values(current_custodian_id=Evidence.current_custodian_id)
+        .execution_options(synchronize_session=False)
+    )

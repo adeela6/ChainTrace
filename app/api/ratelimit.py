@@ -34,6 +34,17 @@ class RateLimiter:
             hits.append(now)
             return True
 
+    def under_limit(self, key: tuple, spec: str) -> bool:
+        limit, window = parse_limit(spec)
+        now = time.monotonic()
+        with self._lock:
+            hits = self._hits.get(key)
+            if not hits:
+                return True
+            while hits and hits[0] <= now - window:
+                hits.popleft()
+            return len(hits) < limit
+
 
 def enforce_rate_limit(
     request: Request,

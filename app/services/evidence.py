@@ -72,12 +72,7 @@ _UNSAFE_NAME_CHARS = re.compile(r"[\x00-\x1f\x7f/\\]")
 
 
 def sanitize_filename(raw: str | None) -> str:
-    """For display only. The name is NEVER used in a storage path."""
-    name = _UNSAFE_NAME_CHARS.sub("", raw or "").strip() or "unnamed"
-    if len(name) > 255:
-        ext = Path(name).suffix[:20]
-        name = name[: 255 - len(ext)] + ext
-    return name
+    return _UNSAFE_NAME_CHARS.sub("", raw or "").strip() or "unnamed"
 
 
 def get_extension(name: str) -> str:
@@ -128,7 +123,10 @@ def register_evidence(
         )
         return err(code)
 
+    if len(raw_filename or "") > 255:
+        raise reject("VALIDATION_ERROR", "filename_too_long")
     name = sanitize_filename(raw_filename)
+    
     ext = get_extension(name)
     if ext not in (allowed_types & FILE_TYPES.keys()):
         raise reject("INVALID_FILE_TYPE", "extension_not_allowed")
