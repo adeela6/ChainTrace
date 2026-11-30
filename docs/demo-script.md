@@ -1,6 +1,6 @@
 # ChainTrace Demo Script
 
-Owner: D. Everyone presents their own part (presenter in brackets). About 12 minutes.
+Owner: D. Everyone presents their own part (presenter in brackets). About 13 minutes.
 
 ## Before the demo
 
@@ -23,18 +23,19 @@ Evidence files stay in normal storage. Their SHA-256 hashes and every custody ev
 
 ## 2. Roles and least privilege (A, 1.5 min)
 
-1. Log in as the **admin**. Show the Users page: the admin creates accounts and changes roles.
-2. Point out that the admin has no "new case" or "upload" buttons: admins manage the system but never touch evidence. Every check happens on the server; the buttons are only hidden.
+1. Log in as the **admin**. Show the **Users** page: the admin creates accounts and changes roles.
+2. Open **Settings**: lower the maximum upload size to 20 MB. The confirmation dialog shows old → new; save. (Set it back to 25 afterwards.)
+3. Point out that the admin has no "new case" or "upload" buttons: admins manage the system but never touch evidence. Every check happens on the server; the buttons are only hidden.
 
 ## 3. Register evidence (C, 1.5 min)
 
-1. Log in as **ahmed**. Open case CT-…-0001 *Laptop seizure*.
-2. Upload a small `.txt` file. Show the SHA-256 and the REGISTER block that was added.
+1. Log in as **ahmed**. Open case CT-…-0002 *Server intrusion review*. Under **Members**, click **Add member** and add **bilal**: only the case creator or an admin can do this.
+2. Open case CT-…-0001 *Laptop seizure* and upload a small `.txt` file. Show the SHA-256 and the REGISTER block that was added.
 3. Try uploading a text file renamed to `.png`: it's rejected as `INVALID_FILE_TYPE` (checked by content, not by name).
 
 ## 4. Signed custody transfer (B, 2 min)
 
-1. As **ahmed**, open the file just uploaded and transfer it to **sara**. A confirmation dialog appears, then the password is asked again: the server signs the TRANSFER with ahmed's Ed25519 key only after re-authentication.
+1. As **ahmed**, open the file just uploaded and transfer it to **sara**. The transfer dialog asks for a reason and the password again: the server signs the TRANSFER with ahmed's Ed25519 key only after re-authentication.
 2. Show that custody has *not* changed yet: it's pending.
 3. In the private window, log in as **sara**, open the same evidence and **accept**. The server re-hashes the file, and sara's key signs the ACCEPT. Now custody moves.
 4. Show the custody timeline: two signatures per handover, so neither side can deny it.
@@ -72,7 +73,7 @@ Verify the chain: FAIL, `BLOCK_HASH_VALID` at block 5. The result names the exac
 
 ## 8. Audit and tests (D, 1 min)
 
-1. As the admin, open http://127.0.0.1:8000/api/v1/admin/audit in the browser: every action above, including the rejected upload and failed verifications. No passwords, tokens or keys anywhere.
+1. As the admin, open **Audit log**. Filter *Outcome = Failure*: the rejected upload and the failed verifications are there, naming the check and block. Clear the filter: the config change shows its old and new value, the member change shows `CASE_MEMBER_CHANGED`. No passwords, tokens or keys anywhere. Click **Export (JSON)**: the export carries the chain head.
 2. Show `docs/test-results.md`: pass rate, T1-T6 / T5b / T-final results, 0 false positives and 0 false negatives, verification time at 100 / 1,000 / 10,000 blocks.
 
 ## 9. Limitations (B, 30 s)

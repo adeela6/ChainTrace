@@ -13,8 +13,8 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | D | Security design: assets, threats, entry points, controls | done (`a/case-members`) | `docs/threat-model.md`: assets, attackers, trust boundaries, 20 threats with mitigation and test, entry points (detailed in `docs/architecture.md`) | none |
 | D | Evaluation: expected vs actual, metrics | done | `docs/test-results.md` (T1-T6, T5b, T-final rows; metrics section); `scripts/measure_metrics.py` | Regenerate at the end |
 | C (all write) | Final report | missing | none | `docs/final-report` branch |
-| D | Setup and user instructions | partial | `README.md`, `docs/setup-guide.md`. No user guide, no admin guide | User guide (C branch), admin guide (A branch) |
-| D | Live demo: workflow and a security case | partial | `docs/demo-script.md`, `scripts/demo_tamper.py`. The audit-log step opens a raw API URL | Switch it to the new audit page (C branch) |
+| D | Setup and user instructions | done | `README.md`, `docs/setup-guide.md`, `docs/admin-guide.md` (`a/case-members`), `docs/user-guide.md` (`c/admin-pages`) | none |
+| D | Live demo: workflow and a security case | done (`c/admin-pages`) | `docs/demo-script.md` uses the Settings, Members and Audit log pages; `scripts/demo_tamper.py` | Rehearsal is for the team |
 | D | Clean repo: README, pinned deps, no secrets | done | `git ls-files` has no `.env`, `*.db`, `storage/` files or keys; `.gitignore` covers them; `requirements.txt` fully pinned | `make_dev.py` and `make_dev_user.py` in the repo root are left over; listed for you, not deleted |
 
 ## A: API, schema, auth
@@ -46,13 +46,14 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | Owner | Item | Status | Evidence | Plan |
 |---|---|---|---|---|
 | C | Dashboard, verification history with filters | done | `dashboard.html`, `verifications.html` (scope and result filters) | none |
-| C | Confirmation dialogs | partial | Dialogs on case, cases, evidence (transfer, accept) and users pages. No config page, so no dialog for config changes | Add with the config page |
+| C | Confirmation dialogs | done (`c/admin-pages`) | Dialogs before transfer and accept (with password re-entry), user changes, config changes (old → new listed) and member removal | none |
 | C | Case report export JSON + PDF (ReportLab) | done | `GET /cases/{id}/export`; `test_reports.py`. Viewers can't export; reports carry no secrets | none |
-| C | Audit-log page | missing | none | `c/admin-pages` |
-| C | Config page | missing | none | `c/admin-pages` |
-| C | User management screen | done | `users.html` / `users.js` (create, edit role, deactivate) | Check labels and keyboard use |
-| C | Case-member screen | missing | Case page lists members (non-viewers) but can't change them | `c/admin-pages`, after the route exists |
-| C | User guide (analyst + viewer) | missing | none | `c/admin-pages` |
+| C | Audit-log page | done (`c/admin-pages`) | `audit.html` / `audit.js`: event, outcome and time filters, paging, JSON export | none |
+| C | Config page | done (`c/admin-pages`) | `settings.html` / `settings.js`: size limit and allowed types, confirmation dialog | none |
+| C | User management screen | done | `users.html` / `users.js` (create, edit role, deactivate); labels checked by `test_frontend.py` | none |
+| C | Case-member screen | done (`c/admin-pages`) | Members section on `case.html`: list, add (candidates), remove with confirmation; creator and admins only | none |
+| C | Accessibility (automatable part) | done (`c/admin-pages`) | `tests/api/test_frontend.py`: every control on every page has a label, every dialog a title, every button a type; no `innerHTML` or inline handlers; every API call matches a real route. Global `:focus-visible` outline | Screenshots for the manual checks (keyboard walk-through, contrast) are still for a person |
+| C | User guide (analyst + viewer) | done (`c/admin-pages`) | `docs/user-guide.md` | none |
 | C | Final report assembly | missing | none | `docs/final-report` |
 
 ## D: tests and threat model
