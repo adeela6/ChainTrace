@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.errors import err
+from app.core.errors import err
 from app.engine.blocks import REGISTER, build_block
 from app.engine.exceptions import BlockError, KeyManagementError
 from app.engine.hashing import hash_file
