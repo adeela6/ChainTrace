@@ -71,7 +71,7 @@ The chain after seeding (the evaluation tests rely on this layout):
 
 The seed script refuses to run on a database that already has cases or evidence.
 
-**Case membership:** there's no API route or page to add someone to a case yet; the creator is the only automatic member. The seed script adds the demo members directly in the database. Until A adds a route, new cases in the demo only include their creator.
+**Case membership:** the creator is the only automatic member of a new case. The case creator or an admin adds and removes members; the seed script does the same through the API. See [admin-guide.md](admin-guide.md#case-members).
 
 ## Starting over
 

@@ -78,6 +78,9 @@ Not logged in → `401 UNAUTHENTICATED` on every route except `POST /auth/login`
 | `POST /admin/users` | 201 | 403 | 403 | 403 | 403 |
 | `PATCH /admin/users/{id}` | 200 | 403 | 403 | 403 | 403 |
 | `GET` / `PUT /admin/config` | 200 | 403 | 403 | 403 | 403 |
+| `POST` / `DELETE /cases/{id}/members`, `GET .../members/candidates` | 200/201 | 201 if creator, else 403 | 404 | 403 | 403 |
+
+The matrix is tested in `tests/api/test_matrix_and_limits.py::test_permission_matrix`; the member routes in `tests/api/test_members.py`.
 
 Extra check: for each 403 cell on a route with an ID, the response for a real ID and for a random UUID must be byte-for-byte identical apart from `request_id`.
 
@@ -144,7 +147,7 @@ Each limit is tested just inside and just outside.
 
 ## 7. Audit log tests
 
-- AUD-01 Each of the 18 event types is written by the action that should produce it.
+- AUD-01 Each of the 19 event types is written by the action that should produce it. (18 agreed at kickoff, plus `CASE_MEMBER_CHANGED`, added Nov 30, 2026 for case membership.)
 - AUD-02 Every event has all the agreed fields, a UTC timestamp in the agreed format and a valid `outcome`.
 - AUD-03 `LOGIN_FAILED` records the typed username and nothing else.
 - AUD-04 `CONFIG_CHANGED` records both the old and the new value.
