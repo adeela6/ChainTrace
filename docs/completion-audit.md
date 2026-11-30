@@ -10,7 +10,7 @@ Status: **done** = works and has tests · **partial** = works but something is m
 |---|---|---|---|---|
 | All | Each FR working and backed by tests | done | FR-1 `test_cases_evidence.py`; FR-2 `unit/test_hashing.py`, T2; FR-3 `test_transfers.py`, T3, T4; FR-4 `unit/test_blocks.py`, T1, T5; FR-5 `test_verify.py`, `unit/test_verify.py`, T1-T5b; FR-6 `test_audit_admin.py`, T6 | Traceability table in the final report |
 | All | Code quality and layer separation | partial | `app/engine` imports nothing from the web or DB layers. On `a/layer-cleanup` the error definitions moved to `app/core/errors.py`, so services no longer import `app.api.errors`. Three imports of real logic remain (known limitation): `services/transfers.py` → `app.api.security.verify_password`, `services/users.py` → `app.api.security.hash_password` (Argon2), `services/history.py` → `app.api.views.evidence_view` (viewer redaction) | Known limitation; left as is |
-| D | Security design: assets, threats, entry points, controls | partial | `docs/threat-model.md` has assets, attackers, trust boundaries and 19 threats, each with mitigation and test. No list of entry points | Add an "Entry points" section (every route, the upload, the static site, `.env`, DB file, storage folder) |
+| D | Security design: assets, threats, entry points, controls | done (`a/case-members`) | `docs/threat-model.md`: assets, attackers, trust boundaries, 20 threats with mitigation and test, entry points (detailed in `docs/architecture.md`) | none |
 | D | Evaluation: expected vs actual, metrics | done | `docs/test-results.md` (T1-T6, T5b, T-final rows; metrics section); `scripts/measure_metrics.py` | Regenerate at the end |
 | C (all write) | Final report | missing | none | `docs/final-report` branch |
 | D | Setup and user instructions | partial | `README.md`, `docs/setup-guide.md`. No user guide, no admin guide | User guide (C branch), admin guide (A branch) |
@@ -28,9 +28,9 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | A | `POST /verify/case/{id}` | done | `app/api/verify.py`; `test_altered_file_fails_its_case_only`, `test_verification_permissions` | none |
 | A | Viewer redaction on the server | done | `app/api/views.py`, `services/history.py`; `test_viewer_gets_redacted_data`, `test_evidence_detail_and_viewer_redaction`, T6 | none |
 | A | REAUTH_FAILED, NOT_RECEIVER, TRANSFER_NOT_PENDING, INVALID_RECIPIENT | done | `test_wrong_password_is_403...`, `test_accept_rules`, `test_invalid_recipients_all_look_the_same` | none |
-| A | Add / remove case members | **missing** | No route; only the creator becomes a member (`app/api/cases.py:59`). The seed script writes `case_members` directly | `a/case-members`: see the proposal below |
-| A | Architecture and data-flow diagrams with trust boundaries | missing | none in `docs/` | `docs/architecture.md` (Mermaid) on `a/case-members` |
-| A | Administrator guide | missing | none | `docs/admin-guide.md` on `a/case-members` |
+| A | Add / remove case members | done (`a/case-members`) | `app/api/members.py`, `app/services/members.py`; `tests/api/test_members.py` (13 tests); seed script now uses the route | A to confirm the rules below |
+| A | Architecture and data-flow diagrams with trust boundaries | done (`a/case-members`) | `docs/architecture.md`: component diagram with TB1-TB3, sequence diagram for register/transfer/accept, verification flow, entry points | none |
+| A | Administrator guide | done (`a/case-members`) | `docs/admin-guide.md` | Page names refer to the pages added on `c/admin-pages` |
 
 ## B: engine
 
@@ -60,7 +60,7 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | Owner | Item | Status | Evidence | Plan |
 |---|---|---|---|---|
 | D | Threat model, 8+ threats → mitigation → test | done | 19 threats in `docs/threat-model.md` | Add entry points (above) |
-| D | Every test ID in the threat model is real | partial | All map to real tests (table below) except **API-XFER-04** (transfer rate limit): no test. Also thin: permission matrix (covered across several files, not one matrix test) and validation boundaries (no exact 25 MB / 25 MB + 1 upload test, no 1001-character transfer reason test) | Add those tests, tests only, on the `a/case-members` branch (they test A's routes) |
+| D | Every test ID in the threat model is real | done (`a/case-members`) | Every ID maps to a real test (table below). Added on `a/case-members`: API-XFER-04, one permission-matrix test, exact 25 MB / 25 MB + 1 upload, 1000 / 1001-character transfer reason (`tests/api/test_matrix_and_limits.py`) | none |
 
 ### Threat-model test IDs → real tests
 
@@ -82,7 +82,10 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | API-LEDGER-02 | `test_misuse.py::test_simultaneous_transfers_never_share_a_block_index` |
 | API-REG-04 / 05 | `test_cases_evidence.py::test_filename_cannot_touch_paths` / `test_upload_rate_limit` |
 | API-XFER-03 | `test_transfers.py::test_wrong_password_is_403_and_logs_no_secret` |
-| **API-XFER-04** | **missing** |
+| API-XFER-04 | `test_matrix_and_limits.py::test_transfer_rate_limit_is_10_per_minute_per_user` |
+| Permission matrix | `test_matrix_and_limits.py::test_permission_matrix` (13 routes × 5 columns), `test_members.py` |
+| Validation boundaries | `test_matrix_and_limits.py::test_upload_size_limit_boundary`, `::test_transfer_reason_length_boundary`, plus `test_admin.py`, `test_cases_evidence.py` |
+| TM-20 | `test_members.py` |
 | API-XFER-05 | `test_transfers.py::test_invalid_recipients_all_look_the_same` |
 | AUD-01 / AUD-05 | `test_misuse.py::test_every_audit_event_type...` / T6 |
 | TM-13 key test | `unit/test_keys.py::test_encrypted_key_does_not_contain_plain_key`, `test_decrypt_with_wrong_master_key_fails` |

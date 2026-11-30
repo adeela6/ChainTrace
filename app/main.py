@@ -18,6 +18,7 @@ from app.repository.ledger import ensure_genesis
 from app.api.reports import router as reports_router
 from app.api.admin import router as admin_router
 from app.api.verify import router as verify_router
+from app.api.members import router as members_router
 from app.services.seed import ensure_seed_admin
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -75,6 +76,7 @@ def create_app(settings: Settings | None = None, *, seed_admin: bool | None = No
     app.include_router(reports_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
     app.include_router(verify_router, prefix="/api/v1")
+    app.include_router(members_router, prefix="/api/v1")
 
     # KEEP THIS LAST: the site mount matches every path no API route handled.
     # check_dir=False so the app still starts before app/static exists.
