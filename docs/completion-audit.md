@@ -38,8 +38,8 @@ Status: **done** = works and has tests · **partial** = works but something is m
 |---|---|---|---|---|
 | B | FR-2 to FR-5 engine | done | `app/engine/*`; 121 unit tests in `tests/unit/` | none |
 | B | CHAIN_HEAD_CONSISTENT; head in results, audit and exports | done | `services/verification.py`, `reports`; `test_clean_chain_passes_and_is_recorded`, `test_report_records_the_chain_head_at_export`, T5b | none |
-| B | Engine unit tests | done | hashing, keys, signing, blocks, custody, verify (incl. engine-level T1-T6) | Re-check during `b/limitations-ethics`; add tests only if a gap shows |
-| B | Limitations and ethics statement | missing | none | `b/limitations-ethics` |
+| B | Engine unit tests | done | hashing, keys, signing, blocks, custody, verify (incl. engine-level T1-T6). On `b/limitations-ethics`: `tests/unit/test_engine_edges.py` (18 tests) for paths coverage found untested; engine coverage from unit tests 94% → 98%. No engine bug found, no engine code changed | none |
+| B | Limitations and ethics statement | done (`b/limitations-ethics`) | `docs/limitations-and-ethics.md`: server-held keys vs WebCrypto, exported head as the real anchor, detection not prevention, other limits; synthetic data, not a certified tool, privacy, erasure, dual-use tools | B to review |
 
 ## C: UI and reports
 
