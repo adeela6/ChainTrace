@@ -1,5 +1,6 @@
 """Case report export: GET /cases/{id}/export (test plan sections 4 and 12, T6)."""
 
+import base64
 import json
 import uuid
 
@@ -202,6 +203,24 @@ def test_pdf_report(app):
     assert r.headers["content-type"] == "application/pdf"
     assert r.headers["content-disposition"].endswith(f'{case["case_number"]}-report.pdf"')
     assert r.content.startswith(b"%PDF-")
+
+
+def test_wrapped_export_carries_the_same_file(app):
+    alice, ha = login_as(app, "alice")
+    case, _ = case_with_evidence(alice, ha)
+
+    r = alice.get(f"/api/v1/cases/{case['id']}/export", params={"format": "pdf", "wrapped": "true"})
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/json"
+    data = r.json()
+    assert data["filename"] == f'{case["case_number"]}-report.pdf'
+    assert data["content_type"] == "application/pdf"
+    assert base64.b64decode(data["content_base64"]).startswith(b"%PDF-")
+
+    viewer, _ = login_as(app, "vic", "viewer")  # wrapping doesn't bypass the role check
+    add_member(app, case["id"], "vic")
+    r = viewer.get(f"/api/v1/cases/{case['id']}/export", params={"wrapped": "true"})
+    assert r.status_code == 403
 
 
 def test_who_can_export(app):

@@ -1,4 +1,5 @@
-// Case page: case details, its evidence, and (for analysts) registering new evidence.
+// Case page: case details, its evidence, report export (admins and analysts),
+// and (for analysts) registering new evidence.
 
 import { apiRequest, clearError, showError } from "./api.js";
 import {
@@ -16,6 +17,7 @@ const pageError = document.getElementById("page-error");
 const pageSuccess = document.getElementById("page-success");
 const heading = document.getElementById("case-heading");
 
+const exportButtons = document.querySelectorAll(".export-button");
 const uploadButton = document.getElementById("upload-button");
 const dialog = document.getElementById("upload-dialog");
 const form = document.getElementById("upload-form");
@@ -41,7 +43,47 @@ async function init() {
   if (loaded && user.role === "analyst") {
     uploadButton.hidden = false;
   }
+  if (loaded && (user.role === "admin" || user.role === "analyst")) {
+    exportButtons.forEach((button) => (button.hidden = false));
+  }
 }
+
+// The page asks for the report wrapped in JSON, then saves it as a normal file.
+// Download managers like IDM grab raw PDF responses (the page then gets an
+// empty file), but they leave JSON alone.
+async function downloadReport(button) {
+  const format = button.dataset.format;
+  const label = button.textContent;
+  clearError(pageError);
+  button.disabled = true;
+  button.textContent = "Preparing…";
+
+  try {
+    const report = await apiRequest(
+      "GET",
+      `/cases/${encodeURIComponent(caseId)}/export?format=${format}&wrapped=true`,
+    );
+    // Base64 text back into the file's bytes.
+    const bytes = Uint8Array.from(atob(report.content_base64), (c) => c.charCodeAt(0));
+    const file = new Blob([bytes], { type: report.content_type });
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = report.filename; // e.g. CT-2026-0001-report.pdf
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // free the memory once it's saved
+  } catch (error) {
+    showError(pageError, error);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+exportButtons.forEach((button) =>
+  button.addEventListener("click", () => downloadReport(button)),
+);
 
 async function loadCase() {
   let data;

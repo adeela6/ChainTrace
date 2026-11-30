@@ -23,10 +23,29 @@
               <h1 id="case-heading">Loading case…</h1>
               <p id="case-number" class="mono"></p>
             </div>
-            <!-- Analysts only. The server still checks the role. -->
-            <button id="upload-button" type="button" class="btn" hidden>
-              Register evidence
-            </button>
+            <div class="actions">
+              <!-- Admins and analysts only. The server still checks the role. -->
+              <button
+                type="button"
+                class="btn btn-secondary export-button"
+                data-format="json"
+                hidden
+              >
+                Download report (JSON)
+              </button>
+              <button
+                type="button"
+                class="btn btn-secondary export-button"
+                data-format="pdf"
+                hidden
+              >
+                Download report (PDF)
+              </button>
+              <!-- Analysts only. The server still checks the role. -->
+              <button id="upload-button" type="button" class="btn" hidden>
+                Register evidence
+              </button>
+            </div>
           </div>
 
           <p id="page-error" class="alert alert-error" role="alert" hidden></p>
