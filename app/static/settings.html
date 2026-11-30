@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="settings.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <div class="page-head">
+            <div>
+              <h1>Settings</h1>
+              <p>
+                Upload rules for evidence. Every change is recorded in the audit
+                log with the old and the new value.
+              </p>
+            </div>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+          <p
+            id="page-success"
+            class="alert alert-success"
+            role="status"
+            hidden
+          ></p>
+
+          <section id="settings-section" class="card" hidden>
+            <form id="settings-form" class="card-body">
+              <div class="field">
+                <label for="max-upload">Maximum upload size (MB)</label>
+                <input
+                  id="max-upload"
+                  name="max_upload_mb"
+                  type="number"
+                  min="0.1"
+                  max="25"
+                  step="0.1"
+                  aria-describedby="max-upload-hint"
+                  required
+                />
+                <span id="max-upload-hint" class="hint">
+                  Above 0 and at most 25 MB. Applies to the next upload.
+                </span>
+              </div>
+
+              <fieldset class="field">
+                <legend>Allowed file types</legend>
+                <span id="types-hint" class="hint">
+                  Files are checked by their content, not just the extension.
+                  Keep at least one type.
+                </span>
+                <div id="type-options" class="checkbox-grid"></div>
+              </fieldset>
+
+              <div class="dialog-actions">
+                <button id="save-button" type="submit" class="btn">
+                  Review and save
+                </button>
+              </div>
+            </form>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+      <form id="confirm-form" method="dialog">
+        <h2 id="confirm-title">Save these changes?</h2>
+        <ul id="confirm-list"></ul>
+        <p class="dialog-intro">
+          Each change is written to the audit log as CONFIG_CHANGED.
+        </p>
+        <p id="confirm-error" class="alert alert-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button id="confirm-button" type="button" class="btn">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

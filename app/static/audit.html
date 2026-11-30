@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audit log · ChainTrace</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="audit.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <aside id="sidebar" class="sidebar"></aside>
+      <div class="content">
+        <header id="topbar" class="topbar"></header>
+
+        <main>
+          <div class="page-head">
+            <div>
+              <h1>Audit log</h1>
+              <p>
+                Every security-relevant action, including failures and denials.
+                Newest first.
+              </p>
+            </div>
+            <!-- Admins only. The server still checks the role. -->
+            <button id="export-button" type="button" class="btn" hidden>
+              Export (JSON)
+            </button>
+          </div>
+
+          <p id="page-error" class="alert alert-error" role="alert" hidden></p>
+          <p
+            id="page-success"
+            class="alert alert-success"
+            role="status"
+            hidden
+          ></p>
+
+          <section id="audit-section" class="card" hidden>
+            <form id="filter-form" class="card-head filters wrap">
+              <div class="filter">
+                <label for="event-filter">Event</label>
+                <select id="event-filter" name="event_type">
+                  <option value="">All</option>
+                </select>
+              </div>
+              <div class="filter">
+                <label for="outcome-filter">Outcome</label>
+                <select id="outcome-filter" name="outcome">
+                  <option value="">All</option>
+                  <option value="SUCCESS">Success</option>
+                  <option value="FAILURE">Failure</option>
+                  <option value="DENIED">Denied</option>
+                </select>
+              </div>
+              <div class="filter">
+                <label for="since-filter">From</label>
+                <input id="since-filter" name="since" type="datetime-local" />
+              </div>
+              <div class="filter">
+                <label for="until-filter">To</label>
+                <input id="until-filter" name="until" type="datetime-local" />
+              </div>
+              <button type="submit" class="btn btn-secondary btn-small">
+                Apply filters
+              </button>
+              <button
+                id="clear-filters"
+                type="button"
+                class="btn btn-secondary btn-small"
+              >
+                Clear
+              </button>
+              <span id="audit-status" class="muted" role="status"></span>
+            </form>
+
+            <p id="audit-empty" class="empty-state" hidden></p>
+            <div class="table-wrap">
+              <table id="audit-table" hidden>
+                <caption class="visually-hidden">
+                  Audit events, newest first
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Details</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-body"></tbody>
+              </table>
+            </div>
+
+            <nav class="pager" aria-label="Audit log pages">
+              <button
+                id="prev-page"
+                type="button"
+                class="btn btn-secondary btn-small"
+                disabled
+              >
+                Previous
+              </button>
+              <span id="page-label" class="muted"></span>
+              <button
+                id="next-page"
+                type="button"
+                class="btn btn-secondary btn-small"
+                disabled
+              >
+                Next
+              </button>
+            </nav>
+          </section>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

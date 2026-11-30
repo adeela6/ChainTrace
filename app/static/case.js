@@ -3,6 +3,7 @@
 
 import { apiRequest, clearError, showError } from "./api.js";
 import {
+  badge,
   formatSize,
   formatTime,
   hashElement,
@@ -24,10 +25,24 @@ const form = document.getElementById("upload-form");
 const uploadError = document.getElementById("upload-error");
 const submitButton = form.querySelector('button[type="submit"]');
 
+const membersSection = document.getElementById("members-section");
+const addMemberButton = document.getElementById("add-member-button");
+const addMemberDialog = document.getElementById("add-member-dialog");
+const addMemberForm = document.getElementById("add-member-form");
+const addMemberError = document.getElementById("add-member-error");
+const memberSelect = document.getElementById("member-user");
+const removeDialog = document.getElementById("remove-member-dialog");
+const removeForm = document.getElementById("remove-member-form");
+const removeError = document.getElementById("remove-member-error");
+
+let me = null;
+let removing = null; // the member open in the remove dialog
+
 async function init() {
   let user;
   try {
     user = await startPage("cases");
+    me = user;
   } catch (error) {
     showError(pageError, error);
     return;
@@ -116,7 +131,135 @@ async function loadCase() {
   document.getElementById("case-details").hidden = false;
 
   showEvidence(evidence);
+  showMembers(data.members, item);
   return true;
+}
+
+// ---------- Members ----------
+
+// Admins and the case creator manage members. The server checks this again.
+function managesCase(item) {
+  return me && (me.role === "admin" || item.created_by === me.id);
+}
+
+function showMembers(members, item) {
+  if (!Array.isArray(members)) {
+    membersSection.hidden = true; // viewers: the server leaves the list out
+    return;
+  }
+  const canManage = managesCase(item);
+  addMemberButton.hidden = !canManage;
+  document
+    .getElementById("members-body")
+    .replaceChildren(...members.map((m) => memberRow(m, item, canManage)));
+  membersSection.hidden = false;
+}
+
+function memberRow(member, item, canManage) {
+  const name = document.createElement("span");
+  name.textContent = member.username;
+  if (member.id === item.created_by) {
+    const note = document.createElement("span");
+    note.className = "muted";
+    note.textContent = " (created the case)";
+    name.append(note);
+  }
+
+  let action = "";
+  if (canManage && member.id !== item.created_by) {
+    action = document.createElement("button");
+    action.type = "button";
+    action.className = "btn btn-secondary btn-small";
+    action.textContent = "Remove";
+    action.setAttribute("aria-label", `Remove ${member.username} from this case`);
+    action.addEventListener("click", () => openRemove(member));
+  }
+  const actionCell = tableCell(action);
+  actionCell.className = "row-action";
+
+  const row = document.createElement("tr");
+  row.append(tableCell(name), tableCell(badge(member.role, "neutral")), actionCell);
+  return row;
+}
+
+addMemberButton.addEventListener("click", async () => {
+  clearError(addMemberError);
+  memberSelect.replaceChildren();
+  const submit = addMemberForm.querySelector('button[type="submit"]');
+  try {
+    const data = await apiRequest(
+      "GET",
+      `/cases/${encodeURIComponent(caseId)}/members/candidates`,
+    );
+    for (const person of data.candidates) {
+      const option = document.createElement("option");
+      option.value = person.id;
+      option.textContent = `${person.username} (${person.role})`;
+      memberSelect.append(option);
+    }
+    submit.disabled = data.candidates.length === 0;
+    if (data.candidates.length === 0) {
+      showMessage(addMemberError, "Everyone who could be added is already a member.");
+    }
+  } catch (error) {
+    submit.disabled = true;
+    showError(addMemberError, error);
+  }
+  addMemberDialog.showModal();
+});
+
+addMemberForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearError(addMemberError);
+  const submit = addMemberForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const data = await apiRequest(
+      "POST",
+      `/cases/${encodeURIComponent(caseId)}/members`,
+      { json: { user_id: memberSelect.value } },
+    );
+    addMemberDialog.close();
+    showMessage(pageSuccess, `Added ${data.member.username} to this case.`);
+    await loadCase();
+  } catch (error) {
+    showError(addMemberError, error);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+function openRemove(member) {
+  removing = member;
+  clearError(removeError);
+  document.getElementById("remove-member-name").textContent = member.username;
+  removeDialog.showModal();
+}
+
+removeForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearError(removeError);
+  const submit = removeForm.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    await apiRequest(
+      "DELETE",
+      `/cases/${encodeURIComponent(caseId)}/members/${encodeURIComponent(removing.id)}`,
+    );
+    removeDialog.close();
+    showMessage(pageSuccess, `Removed ${removing.username} from this case.`);
+    await loadCase();
+  } catch (error) {
+    showError(removeError, error);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+for (const memberDialog of [addMemberDialog, removeDialog]) {
+  memberDialog.querySelector("[data-close]").addEventListener("click", () => {
+    memberDialog.close();
+  });
 }
 
 function showEvidence(evidence) {
