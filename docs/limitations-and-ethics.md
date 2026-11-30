@@ -37,7 +37,7 @@ The triggers stop edits made through normal access, but anyone with file access 
 | Allowed types can carry malware | `.pdf` and `.zip` files are stored, never opened or run, by the server, but whoever downloads them must treat them as hostile | TM-12 |
 | No password change, reset, MFA or key rotation | Accounts depend on one password; a leaked key can't be retired except by deactivating the user | none |
 | Case creators choose members | A creator can add any active analyst or viewer; review membership through the `CASE_MEMBER_CHANGED` audit events | TM-20 |
-| One SQLite file, one process | Verification time grows linearly with the chain (about 0.8 ms per block, 7.6 s at 10,000 blocks; see [test-results.md](test-results.md#metrics)) | none |
+| One SQLite file, one process | Verification time grows linearly with the chain (about 0.5 ms per block, 5.0 s at 10,000 blocks in the last run; see [test-results.md](test-results.md#metrics)) | none |
 | Three service modules import from the web layer | Password hashing and viewer redaction live in `app/api`; see [completion-audit.md](completion-audit.md) | none |
 
 ## Ethics
