@@ -11,10 +11,14 @@ Mark them like this so they show up:
     @pytest.mark.evaluation_case(id="T1", input="block 5 payload edited",
                                  expected="FAIL at BLOCK_HASH_VALID, block 5")
 
+The Metrics section comes from build/metrics.json, written by
+`python scripts/measure_metrics.py` (run that first for the final report).
+
 Exits with pytest's exit code, so CI still fails when tests fail.
 """
 
 import argparse
+import json
 import platform
 import subprocess
 import sys
@@ -26,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JUNIT_PATH = ROOT / "build" / "junit.xml"
 OUTPUT_PATH = ROOT / "docs" / "test-results.md"
+METRICS_PATH = ROOT / "build" / "metrics.json"  # written by scripts/measure_metrics.py
 
 # Every evaluation test the team agreed on, in report order.
 PLANNED = {
@@ -80,8 +85,12 @@ def cell(text: str, limit: int = 160) -> str:
 
 
 def area(nodeid: str) -> str:
-    parts = nodeid.split("/")
-    return parts[1] if len(parts) > 2 and parts[0] == "tests" else "other"
+    """tests/<area>/test_x.py -> <area>; a file directly in tests/ is its own area.
+    Only the file path is used: parametrized IDs can contain '/' themselves."""
+    parts = nodeid.split("::", 1)[0].split("/")
+    if len(parts) > 2 and parts[0] == "tests":
+        return parts[1]
+    return Path(parts[-1]).stem.removeprefix("test_") if parts[0] == "tests" else "other"
 
 
 def git_commit() -> str:
@@ -89,6 +98,49 @@ def git_commit() -> str:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
+
+
+def render_metrics() -> list[str]:
+    """The Metrics section, from the last `python scripts/measure_metrics.py` run."""
+    lines = ["", "## Metrics", ""]
+    if not METRICS_PATH.exists():
+        return lines + ["Not measured yet. Run `python scripts/measure_metrics.py`, then rerun this script."]
+    m = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
+    fp, fn = m["false_positives"], m["false_negatives"]
+    quick = " (quick run: smaller sample; rerun without --quick for the report)" if m.get("quick") else ""
+    lines += [
+        f"Measured by `python scripts/measure_metrics.py`: {m['generated_at']} · commit `{m['commit']}`{quick}",
+        "",
+        "| Metric | Target | Result |",
+        "|---|---|---|",
+        f"| False positives | 0 | {fp['false_positives']} of {fp['runs']} freshly seeded clean chains failed |",
+        f"| False negatives | 0 | {fn['false_negatives']} of {len(fn['cases'])} tampered cases passed |",
+        "",
+        "| Tampered case | Status | First failure |",
+        "|---|---|---|",
+    ]
+    for case in fn["cases"]:
+        first = case["first_failure"]
+        where = f"{first['check']} at block {first['block_index']}" if first else "none"
+        lines.append(f"| {case['case']} | {case['status']} | {where} |")
+    lines += [
+        "",
+        "Verification time (`POST /verify/chain`, median of 5 runs):",
+        "",
+        "| Blocks | Median (ms) | Per block (ms) | Status |",
+        "|---|---|---|---|",
+    ]
+    lines += [f"| {r['blocks']:,} | {r['median_ms']} | {r['per_block_ms']} | {r['status']} |"
+              for r in m["verification_time"]]
+    lines += [
+        "",
+        "API latency (rate limits lifted for this measurement; transfer includes the Argon2 password re-check):",
+        "",
+        "| Action | Calls | Median (ms) | 95th percentile (ms) |",
+        "|---|---|---|---|",
+    ]
+    lines += [f"| {r['action']} | {r['calls']} | {r['median_ms']} | {r['p95_ms']} |" for r in m["api_latency"]]
+    return lines
 
 
 def render(results: list[dict]) -> str:
@@ -158,6 +210,8 @@ def render(results: list[dict]) -> str:
     if skipped:
         lines += ["", "## Skipped", "", "| Test | Reason |", "|---|---|"]
         lines += [f"| `{cell(r['nodeid'], 200)}` | {cell(r['detail'])} |" for r in skipped]
+
+    lines += render_metrics()
 
     lines += [
         "",
