@@ -109,6 +109,13 @@ def test_forbidden_role_gets_the_same_403_for_real_and_fake_ids(seeded):  # sect
         assert without_request_id(responses[0]) == without_request_id(responses[1])
 
 
+def test_the_agreed_event_list_matches_the_app():
+    from app.repository.audit import EVENT_TYPES
+
+    assert len(AUDIT_EVENT_TYPES) == 19
+    assert EVENT_TYPES == AUDIT_EVENT_TYPES
+
+
 def test_every_audit_event_type_is_written_in_the_agreed_format(seeded):  # AUD-01, AUD-02
     admin, hadm = seeded.login("admin")
     ahmed, ha = seeded.login("ahmed")
@@ -133,6 +140,8 @@ def test_every_audit_event_type_is_written_in_the_agreed_format(seeded):  # AUD-
     assert ahmed.get(f"{API}/cases/{laptop}/export").status_code == 200                 # REPORT_EXPORTED
     assert admin.get(f"{API}/admin/audit/export").status_code == 200                    # AUDIT_EXPORTED
     assert_error(viewer.post(f"{API}/cases", headers=hv, json={"title": "x"}), "FORBIDDEN")  # ACCESS_DENIED
+    assert ahmed.post(f"{API}/cases/{seeded.case_id('server')}/members", headers=ha,
+                      json={"user_id": seeded.user_id("bilal")}).status_code == 201     # CASE_MEMBER_CHANGED
 
     sara = TestClient(seeded.app)
     r = sara.post(f"{API}/auth/login", json={"username": "sara", "password": seeded.state["user_password"]})

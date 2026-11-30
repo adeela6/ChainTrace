@@ -36,7 +36,7 @@ warnings.filterwarnings("ignore", message=r"Using `httpx` with `starlette\.testc
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.repository.models import Block, Case, CaseMember
+from app.repository.models import Block, Case
 
 API = "/api/v1"
 DEMO_PASSWORD = "demo-password-1"
@@ -120,11 +120,11 @@ def seed_demo(app, admin_username: str, admin_password: str, user_password: str 
         )["case"]
         cases[key] = {"id": case["id"], "case_number": case["case_number"]}
 
-        # There is no API route for case membership yet, so members are added directly.
-        with app.state.session_factory() as db:
-            for member in spec["members"]:
-                db.add(CaseMember(case_id=case["id"], user_id=users[member]))
-            db.commit()
+        for member in spec["members"]:
+            _check(
+                ahmed.post(f"{API}/cases/{case['id']}/members", headers=ha, json={"user_id": users[member]}),
+                201, f"add {member} to case {key}",
+            )
 
         for name in spec["files"]:
             item = _check(
