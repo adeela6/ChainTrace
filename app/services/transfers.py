@@ -4,8 +4,8 @@ from pathlib import Path
 from fastapi import Request
 from sqlalchemy.orm import Session
 
-from app.api.errors import ERROR_CODES, AppError, err
 from app.api.security import verify_password
+from app.core.errors import ERROR_CODES, AppError, err
 from app.engine import custody
 from app.engine.blocks import ACCEPT, TRANSFER, build_block
 from app.engine.exceptions import CustodyError, EngineError, KeyManagementError
