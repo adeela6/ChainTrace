@@ -18,6 +18,7 @@ from app.repository.ledger import ensure_genesis
 from app.api.reports import router as reports_router
 from app.api.admin import router as admin_router
 from app.api.verify import router as verify_router
+from app.services.seed import ensure_seed_admin
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -32,8 +33,13 @@ class SiteFiles(StaticFiles):
         return await super().get_response(path, scope)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Tests pass their own Settings (temp DB + temp storage folder)."""
+def create_app(settings: Settings | None = None, *, seed_admin: bool | None = None) -> FastAPI:
+    """Tests pass their own Settings (temp DB + temp storage folder).
+
+    The first admin is seeded from .env on a real start (no settings passed).
+    Tests get no seeded user unless they ask for one with seed_admin=True."""
+    if seed_admin is None:
+        seed_admin = settings is None
     settings = settings or Settings()
 
     try:
@@ -54,6 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     session_factory = make_session_factory(engine)
     with session_factory() as db:
         ensure_genesis(db)
+        if seed_admin:
+            ensure_seed_admin(db, settings)
     app.state.session_factory = session_factory
     app.state.limiter = RateLimiter()   
 
