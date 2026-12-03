@@ -9,12 +9,12 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | Owner | Item | Status | Evidence | Plan |
 |---|---|---|---|---|
 | All | Each FR working and backed by tests | done | FR-1 `test_cases_evidence.py`; FR-2 `unit/test_hashing.py`, T2; FR-3 `test_transfers.py`, T3, T4; FR-4 `unit/test_blocks.py`, T1, T5; FR-5 `test_verify.py`, `unit/test_verify.py`, T1-T5b; FR-6 `test_audit_admin.py`, T6 | Traceability table in the final report |
-| All | Code quality and layer separation | partial | `app/engine` imports nothing from the web or DB layers. But `app/services/{evidence,transfers,users,history}.py` import from `app/api` (`errors`, `security`, `views`) | Record as a known limitation. Moving these is a refactor of A's code with no behaviour change, too risky this late |
-| D | Security design: assets, threats, entry points, controls | partial | `docs/threat-model.md` has assets, attackers, trust boundaries and 19 threats, each with mitigation and test. No list of entry points | Add an "Entry points" section (every route, the upload, the static site, `.env`, DB file, storage folder) |
+| All | Code quality and layer separation | partial | `app/engine` imports nothing from the web or DB layers. On `a/layer-cleanup` the error definitions moved to `app/core/errors.py`, so services no longer import `app.api.errors`. Three imports of real logic remain (known limitation): `services/transfers.py` → `app.api.security.verify_password`, `services/users.py` → `app.api.security.hash_password` (Argon2), `services/history.py` → `app.api.views.evidence_view` (viewer redaction) | Known limitation; left as is |
+| D | Security design: assets, threats, entry points, controls | done (`a/case-members`) | `docs/threat-model.md`: assets, attackers, trust boundaries, 20 threats with mitigation and test, entry points (detailed in `docs/architecture.md`) | none |
 | D | Evaluation: expected vs actual, metrics | done | `docs/test-results.md` (T1-T6, T5b, T-final rows; metrics section); `scripts/measure_metrics.py` | Regenerate at the end |
 | C (all write) | Final report | missing | none | `docs/final-report` branch |
-| D | Setup and user instructions | partial | `README.md`, `docs/setup-guide.md`. No user guide, no admin guide | User guide (C branch), admin guide (A branch) |
-| D | Live demo: workflow and a security case | partial | `docs/demo-script.md`, `scripts/demo_tamper.py`. The audit-log step opens a raw API URL | Switch it to the new audit page (C branch) |
+| D | Setup and user instructions | done | `README.md`, `docs/setup-guide.md`, `docs/admin-guide.md` (`a/case-members`), `docs/user-guide.md` (`c/admin-pages`) | none |
+| D | Live demo: workflow and a security case | done (`c/admin-pages`) | `docs/demo-script.md` uses the Settings, Members and Audit log pages; `scripts/demo_tamper.py` | Rehearsal is for the team |
 | D | Clean repo: README, pinned deps, no secrets | done | `git ls-files` has no `.env`, `*.db`, `storage/` files or keys; `.gitignore` covers them; `requirements.txt` fully pinned | `make_dev.py` and `make_dev_user.py` in the repo root are left over; listed for you, not deleted |
 
 ## A: API, schema, auth
@@ -28,9 +28,9 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | A | `POST /verify/case/{id}` | done | `app/api/verify.py`; `test_altered_file_fails_its_case_only`, `test_verification_permissions` | none |
 | A | Viewer redaction on the server | done | `app/api/views.py`, `services/history.py`; `test_viewer_gets_redacted_data`, `test_evidence_detail_and_viewer_redaction`, T6 | none |
 | A | REAUTH_FAILED, NOT_RECEIVER, TRANSFER_NOT_PENDING, INVALID_RECIPIENT | done | `test_wrong_password_is_403...`, `test_accept_rules`, `test_invalid_recipients_all_look_the_same` | none |
-| A | Add / remove case members | **missing** | No route; only the creator becomes a member (`app/api/cases.py:59`). The seed script writes `case_members` directly | `a/case-members`: see the proposal below |
-| A | Architecture and data-flow diagrams with trust boundaries | missing | none in `docs/` | `docs/architecture.md` (Mermaid) on `a/case-members` |
-| A | Administrator guide | missing | none | `docs/admin-guide.md` on `a/case-members` |
+| A | Add / remove case members | done (`a/case-members`) | `app/api/members.py`, `app/services/members.py`; `tests/api/test_members.py` (13 tests); seed script now uses the route | A to confirm the rules below |
+| A | Architecture and data-flow diagrams with trust boundaries | done (`a/case-members`) | `docs/architecture.md`: component diagram with TB1-TB3, sequence diagram for register/transfer/accept, verification flow, entry points | none |
+| A | Administrator guide | done (`a/case-members`) | `docs/admin-guide.md` | Page names refer to the pages added on `c/admin-pages` |
 
 ## B: engine
 
@@ -38,21 +38,22 @@ Status: **done** = works and has tests · **partial** = works but something is m
 |---|---|---|---|---|
 | B | FR-2 to FR-5 engine | done | `app/engine/*`; 121 unit tests in `tests/unit/` | none |
 | B | CHAIN_HEAD_CONSISTENT; head in results, audit and exports | done | `services/verification.py`, `reports`; `test_clean_chain_passes_and_is_recorded`, `test_report_records_the_chain_head_at_export`, T5b | none |
-| B | Engine unit tests | done | hashing, keys, signing, blocks, custody, verify (incl. engine-level T1-T6) | Re-check during `b/limitations-ethics`; add tests only if a gap shows |
-| B | Limitations and ethics statement | missing | none | `b/limitations-ethics` |
+| B | Engine unit tests | done | hashing, keys, signing, blocks, custody, verify (incl. engine-level T1-T6). On `b/limitations-ethics`: `tests/unit/test_engine_edges.py` (18 tests) for paths coverage found untested; engine coverage from unit tests 94% → 98%. No engine bug found, no engine code changed | none |
+| B | Limitations and ethics statement | done (`b/limitations-ethics`) | `docs/limitations-and-ethics.md`: server-held keys vs WebCrypto, exported head as the real anchor, detection not prevention, other limits; synthetic data, not a certified tool, privacy, erasure, dual-use tools | B to review |
 
 ## C: UI and reports
 
 | Owner | Item | Status | Evidence | Plan |
 |---|---|---|---|---|
 | C | Dashboard, verification history with filters | done | `dashboard.html`, `verifications.html` (scope and result filters) | none |
-| C | Confirmation dialogs | partial | Dialogs on case, cases, evidence (transfer, accept) and users pages. No config page, so no dialog for config changes | Add with the config page |
+| C | Confirmation dialogs | done (`c/admin-pages`) | Dialogs before transfer and accept (with password re-entry), user changes, config changes (old → new listed) and member removal | none |
 | C | Case report export JSON + PDF (ReportLab) | done | `GET /cases/{id}/export`; `test_reports.py`. Viewers can't export; reports carry no secrets | none |
-| C | Audit-log page | missing | none | `c/admin-pages` |
-| C | Config page | missing | none | `c/admin-pages` |
-| C | User management screen | done | `users.html` / `users.js` (create, edit role, deactivate) | Check labels and keyboard use |
-| C | Case-member screen | missing | Case page lists members (non-viewers) but can't change them | `c/admin-pages`, after the route exists |
-| C | User guide (analyst + viewer) | missing | none | `c/admin-pages` |
+| C | Audit-log page | done (`c/admin-pages`) | `audit.html` / `audit.js`: event, outcome and time filters, paging, JSON export | none |
+| C | Config page | done (`c/admin-pages`) | `settings.html` / `settings.js`: size limit and allowed types, confirmation dialog | none |
+| C | User management screen | done | `users.html` / `users.js` (create, edit role, deactivate); labels checked by `test_frontend.py` | none |
+| C | Case-member screen | done (`c/admin-pages`) | Members section on `case.html`: list, add (candidates), remove with confirmation; creator and admins only | none |
+| C | Accessibility (automatable part) | done (`c/admin-pages`) | `tests/api/test_frontend.py`: every control on every page has a label, every dialog a title, every button a type; no `innerHTML` or inline handlers; every API call matches a real route. Global `:focus-visible` outline | Screenshots for the manual checks (keyboard walk-through, contrast) are still for a person |
+| C | User guide (analyst + viewer) | done (`c/admin-pages`) | `docs/user-guide.md` | none |
 | C | Final report assembly | missing | none | `docs/final-report` |
 
 ## D: tests and threat model
@@ -60,7 +61,7 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | Owner | Item | Status | Evidence | Plan |
 |---|---|---|---|---|
 | D | Threat model, 8+ threats → mitigation → test | done | 19 threats in `docs/threat-model.md` | Add entry points (above) |
-| D | Every test ID in the threat model is real | partial | All map to real tests (table below) except **API-XFER-04** (transfer rate limit): no test. Also thin: permission matrix (covered across several files, not one matrix test) and validation boundaries (no exact 25 MB / 25 MB + 1 upload test, no 1001-character transfer reason test) | Add those tests, tests only, on the `a/case-members` branch (they test A's routes) |
+| D | Every test ID in the threat model is real | done (`a/case-members`) | Every ID maps to a real test (table below). Added on `a/case-members`: API-XFER-04, one permission-matrix test, exact 25 MB / 25 MB + 1 upload, 1000 / 1001-character transfer reason (`tests/api/test_matrix_and_limits.py`) | none |
 
 ### Threat-model test IDs → real tests
 
@@ -82,7 +83,10 @@ Status: **done** = works and has tests · **partial** = works but something is m
 | API-LEDGER-02 | `test_misuse.py::test_simultaneous_transfers_never_share_a_block_index` |
 | API-REG-04 / 05 | `test_cases_evidence.py::test_filename_cannot_touch_paths` / `test_upload_rate_limit` |
 | API-XFER-03 | `test_transfers.py::test_wrong_password_is_403_and_logs_no_secret` |
-| **API-XFER-04** | **missing** |
+| API-XFER-04 | `test_matrix_and_limits.py::test_transfer_rate_limit_is_10_per_minute_per_user` |
+| Permission matrix | `test_matrix_and_limits.py::test_permission_matrix` (13 routes × 5 columns), `test_members.py` |
+| Validation boundaries | `test_matrix_and_limits.py::test_upload_size_limit_boundary`, `::test_transfer_reason_length_boundary`, plus `test_admin.py`, `test_cases_evidence.py` |
+| TM-20 | `test_members.py` |
 | API-XFER-05 | `test_transfers.py::test_invalid_recipients_all_look_the_same` |
 | AUD-01 / AUD-05 | `test_misuse.py::test_every_audit_event_type...` / T6 |
 | TM-13 key test | `unit/test_keys.py::test_encrypted_key_does_not_contain_plain_key`, `test_decrypt_with_wrong_master_key_fails` |

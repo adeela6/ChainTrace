@@ -35,6 +35,20 @@ const NAV_ITEMS = [
     icon: "users",
     roles: ["admin"],
   },
+  {
+    key: "audit",
+    label: "Audit log",
+    href: "audit.html",
+    icon: "list",
+    roles: ["admin"],
+  },
+  {
+    key: "settings",
+    label: "Settings",
+    href: "settings.html",
+    icon: "settings",
+    roles: ["admin"],
+  },
 ];
 
 // Simple line icons (24x24 SVG paths).
@@ -48,6 +62,9 @@ const ICONS = {
     "M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM21 20v-1.5a4 4 0 0 0-3-3.9M15.5 4.1a3.5 3.5 0 0 1 0 6.8",
   logout: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
   copy: "M9 9h10v10H9zM5 15V5h10",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+  settings:
+    "M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6",
 };
 
 export function icon(name, size = 20) {

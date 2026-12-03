@@ -70,6 +70,40 @@
             </div>
           </section>
 
+          <!-- Not shown to viewers: the server leaves members out for them. -->
+          <section id="members-section" class="card" hidden>
+            <div class="card-head">
+              <h2>Members</h2>
+              <span class="muted">
+                Members can see this case; analyst members can receive its
+                evidence.
+              </span>
+              <!-- Case creator and admins only. The server still checks. -->
+              <button
+                id="add-member-button"
+                type="button"
+                class="btn btn-small"
+                hidden
+              >
+                Add member
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table id="members-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Username</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">
+                      <span class="visually-hidden">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="members-body"></tbody>
+              </table>
+            </div>
+          </section>
+
           <section id="evidence-section" class="card" hidden>
             <div class="card-head">
               <h2>Evidence</h2>
@@ -122,6 +156,60 @@
             Cancel
           </button>
           <button type="submit" class="btn">Register evidence</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="add-member-dialog" aria-labelledby="add-member-title">
+      <form id="add-member-form">
+        <h2 id="add-member-title">Add member</h2>
+        <p
+          id="add-member-error"
+          class="alert alert-error"
+          role="alert"
+          hidden
+        ></p>
+        <div class="field">
+          <label for="member-user">Person</label>
+          <select
+            id="member-user"
+            name="user_id"
+            aria-describedby="member-user-hint"
+            required
+          ></select>
+          <span id="member-user-hint" class="hint">
+            Active analysts and viewers who aren't members yet. Analysts can
+            then receive this case's evidence; viewers see redacted details.
+          </span>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn">Add member</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="remove-member-dialog" aria-labelledby="remove-member-title">
+      <form id="remove-member-form">
+        <h2 id="remove-member-title">Remove member?</h2>
+        <p class="dialog-intro">
+          <strong id="remove-member-name"></strong> will lose access to this
+          case at once. Someone who holds evidence in it, or is receiving a
+          transfer, can't be removed.
+        </p>
+        <p
+          id="remove-member-error"
+          class="alert alert-error"
+          role="alert"
+          hidden
+        ></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-secondary" data-close>
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-danger">Remove</button>
         </div>
       </form>
     </dialog>

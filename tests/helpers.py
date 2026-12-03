@@ -53,6 +53,7 @@ AUDIT_EVENT_TYPES = {
     "UPLOAD_REJECTED", "TRANSFER_CREATED", "TRANSFER_ACCEPTED", "TRANSFER_REJECTED",
     "VERIFICATION_RUN", "REPORT_EXPORTED", "AUDIT_EXPORTED", "ACCESS_DENIED",
     "RATE_LIMITED",
+    "CASE_MEMBER_CHANGED",  # 19th type, team decision Nov 30 2026 (case membership)
 }
 
 # Things that must never appear in an API response, export or audit row.

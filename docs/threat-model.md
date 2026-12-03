@@ -55,6 +55,12 @@ Every threat is mapped to the agreed design that stops it and to the test that p
 | TM-18 | **Flooding or brute force.** Repeated transfers to guess a password, or mass uploads to fill the ledger and disk. | 10 transfers and 10 uploads per minute per user; password re-check before signing returns `403 REAUTH_FAILED`. | A | API-XFER-03, API-XFER-04, API-REG-05 | Many accounts working together can still upload 10 files each per minute. |
 | TM-19 | **Finding out who exists through transfers.** Trying `to_user_id` values to learn which users exist, their roles or case membership. | Any invalid recipient returns `422 INVALID_RECIPIENT` with one generic message, whichever rule failed. | A | API-XFER-05 | None in the design. |
 
+| TM-20 | **Granting yourself or others access to a case.** A member adds an outsider, or someone removes the custodian to strand evidence. | Only the case creator or an admin manages members (role 403 → membership 404 → creator 403); only active analysts and viewers can be added; nobody holding evidence or receiving a pending transfer can be removed; every attempt is audited as `CASE_MEMBER_CHANGED`. | A | `test_members.py` (all), permission matrix | A creator can add any active analyst or viewer; review case membership with the audit log. |
+
+## Entry points
+
+Every way into the system, with its controls, is listed in [architecture.md](architecture.md#entry-points): the login route, the other API routes, the static site, `/docs`, the SQLite file, `storage/`, `.env` and the operator scripts.
+
 ## Rows to confirm
 
 - **B:** TM-01 to TM-06, TM-13, TM-14. Is anything missing on the crypto side (for example key rotation, or what happens when a user is deactivated)?

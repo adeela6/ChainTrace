@@ -5,12 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.repository.models import AuditEvent
 
+# Added after the kickoff (team decision, Nov 30 2026): someone was added to or
+# removed from a case. Defined once here; use the constant, not the string.
+CASE_MEMBER_CHANGED = "CASE_MEMBER_CHANGED"
+
 EVENT_TYPES = frozenset({
     "LOGIN", "LOGOUT", "LOGIN_FAILED", "SESSION_EXPIRED", "USER_CREATED",
     "ROLE_CHANGED", "CONFIG_CHANGED", "CASE_CREATED", "EVIDENCE_REGISTERED",
     "UPLOAD_REJECTED", "TRANSFER_CREATED", "TRANSFER_ACCEPTED",
     "TRANSFER_REJECTED", "VERIFICATION_RUN", "REPORT_EXPORTED",
     "AUDIT_EXPORTED", "ACCESS_DENIED", "RATE_LIMITED",
+    CASE_MEMBER_CHANGED,
 })
 OUTCOMES = frozenset({"SUCCESS", "FAILURE", "DENIED"})
 
